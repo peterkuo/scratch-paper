@@ -30,3 +30,11 @@ node tools/preview.mjs 4325
 ## 待實機確認與下一步
 - 待手機實機確認雙指縮放平移手感、長按橡皮擦寬度選擇列與全覽截圖清晰度。
 - 後續可選進階方向：停住 0.5 秒自動拉直直線、全覽純淨截圖態。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-28T03:37:35.625Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/scratch-paper（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/scratch-paper/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs scratch-paper --sync --queue` 投遞至 `webApps` 待合批收錄。
