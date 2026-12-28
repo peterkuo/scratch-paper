@@ -241,20 +241,20 @@ svg {
   background: rgba(34, 60, 92, 0.2);
   margin-inline: 4px;
 }
-#zoomFit {
-  min-width: 54px;
+#autoFit[aria-pressed="true"] {
+  background: rgba(24, 63, 167, 0.14);
+  color: #183fa7;
+}
+#zoomReset {
+  min-width: 50px;
   height: 44px;
-  padding-inline: 8px;
+  padding-inline: 6px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: #3d4852;
   white-space: nowrap;
-}
-#zoomFit[aria-pressed="true"] {
-  background: rgba(24, 63, 167, 0.14);
-  color: #183fa7;
 }
 #eraserPopover:not([hidden]) {
   position: absolute;

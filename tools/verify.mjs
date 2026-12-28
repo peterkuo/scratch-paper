@@ -417,17 +417,32 @@ test('scratch-paper draws 3 pen colors, erases up to 30 mm, pinches/pans, fits a
   send('up', 250, 200, { pointerId: 2, pointerType: 'touch', isPrimary: false });
   assert.ok(api.getView().scale > 1.9 && api.getView().scale < 2.1);
 
-  // Pan far right and draw negative coords, then fit all & toggle back to 100%.
+  // Compact drawing: Auto Fit should zoom IN (> 1) to maximize screen area for screenshot,
+  // and all ink strokes render at the same uniform non-scaling screen width regardless of draw zoom.
+  api.autoFit();
+  assert.equal(api.getView().overview, true);
+  assert.ok(api.getView().scale > 1, 'Auto Fit zooms in on a compact drawing');
+  api.resetZoom();
+  assert.equal(api.getView().overview, false);
+  assert.equal(api.getView().scale, 1);
+
+  // Pan far right and draw negative coords, then Auto Fit zooms OUT (< 1) and Reset returns to 100%.
   tool = 'blue';
   send('down', 100, 100, { button: 1 });
   send('move', 1100, 100, { button: 1 });
   send('up', 1100, 100, { button: 1 });
   send('down', 10, 100); send('up', 30, 100);
   assert.ok(JSON.parse(store.raw).at(-1)[2] < 0);
-  api.toggleFit();
+  calls.length = 0;
+  api.autoFit();
   assert.equal(api.getView().overview, true);
-  assert.ok(api.getView().scale < 1);
-  api.toggleFit();
+  assert.ok(api.getView().scale < 1, 'Auto Fit zooms out on a wide drawing');
+  // Every blue/black/red ink stroke uses the exact same uniform line width.
+  const inkArcs = calls.filter(c => c[0] === 'arc').map(c => c[3]);
+  assert.ok(inkArcs.length >= 4);
+  assert.equal(inkArcs[0], inkArcs[1]);
+  assert.equal(inkArcs[1], inkArcs[2]);
+  api.resetZoom();
   assert.equal(api.getView().overview, false);
   assert.equal(api.getView().scale, 1);
 

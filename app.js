@@ -227,6 +227,12 @@ function setupPaper(canvas, update = () => {}, width = () => DEFAULT_ERASER, sto
     }
   }
 
+  function inkWorldWidth(sx) {
+    // Non-scaling uniform line-art width: 1.0 CSS mm at >= 100%,
+    // thinning proportionally below 100% with a 1-device-pixel floor.
+    return scale >= 1 ? MM / scale : Math.max(1 / sx, MM);
+  }
+
   function render() {
     const { width: cssW, height: cssH } = canvas.getBoundingClientRect();
     if (!cssW || !cssH || !canvas.width || !canvas.height) return;
@@ -237,12 +243,12 @@ function setupPaper(canvas, update = () => {}, width = () => DEFAULT_ERASER, sto
     const sx = densityX * scale;
     const sy = densityY * scale;
     ctx.setTransform(sx, 0, 0, sy, densityX * panX, densityY * panY);
-    ctx.lineWidth = MM / scale;
+    const uniformInk = inkWorldWidth(sx);
+    ctx.lineWidth = uniformInk;
     ctx.lineCap = 'round';
     ctx.strokeStyle = ctx.fillStyle = INK;
-    const minInkWorld = 1 / sx; // Floor at 1 device pixel when zoomed out.
     for (const { points, eraseMM, lineWidth } of strokes) {
-      const w = eraseMM > 0 ? lineWidth : Math.max(lineWidth, minInkWorld);
+      const w = eraseMM > 0 ? lineWidth : uniformInk;
       setTool(eraseMM, w);
       for (let i = 0; i < points.length; i++) drawSample(ctx, points[i - 1], points[i]);
       if (points.length > 1) drawSample(ctx, points.at(-1), null);
@@ -293,7 +299,9 @@ function setupPaper(canvas, update = () => {}, width = () => DEFAULT_ERASER, sto
     redoStack = [];
     if (strokes.length) expire();
     else update(true, !!discarded, false);
-    const strokeWidth = (eraseMM > 0 ? eraseMM : 1) * MM / scale;
+    const rect = canvas.getBoundingClientRect();
+    const sx = (canvas.width / (rect.width || 1)) * scale;
+    const strokeWidth = eraseMM > 0 ? (eraseMM * MM / scale) : inkWorldWidth(sx);
     setTool(eraseMM, strokeWidth);
     strokes.push({ points: [], eraseMM, lineWidth: strokeWidth });
     sample({ clientX: event.clientX, clientY: event.clientY });
@@ -567,34 +575,44 @@ function setupPaper(canvas, update = () => {}, width = () => DEFAULT_ERASER, sto
     syncButtons();
   }
 
-  function toggleFit() {
+  function autoFit() {
     const { width: cssW, height: cssH } = canvas.getBoundingClientRect();
     if (!cssW || !cssH) return;
     const bounds = contentBounds();
-    if (overview || !bounds) {
+    if (!bounds) {
       scale = 1;
-      if (bounds) {
-        const cx = (bounds.minX + bounds.maxX) / 2;
-        const cy = (bounds.minY + bounds.maxY) / 2;
-        panX = cssW / 2 - cx;
-        panY = cssH / 2 - cy;
-      } else {
-        panX = panY = 0;
-      }
+      panX = panY = 0;
       overview = false;
     } else {
-      const padX = 24, padTop = 52, padBottom = 74;
+      const padX = 16, padTop = 52, padBottom = 72;
       const availW = Math.max(cssW - padX * 2, 40);
       const availH = Math.max(cssH - padTop - padBottom, 40);
       const bw = Math.max(bounds.maxX - bounds.minX, MM * 4);
       const bh = Math.max(bounds.maxY - bounds.minY, MM * 4);
-      scale = clamp(Math.min(1, availW / bw, availH / bh), MIN_ZOOM, 1);
+      scale = clamp(Math.min(availW / bw, availH / bh), MIN_ZOOM, MAX_ZOOM);
       const cx = (bounds.minX + bounds.maxX) / 2;
       const cy = (bounds.minY + bounds.maxY) / 2;
       panX = cssW / 2 - cx * scale;
       panY = padTop + availH / 2 - cy * scale;
       overview = true;
     }
+    render();
+  }
+
+  function resetZoom() {
+    const { width: cssW, height: cssH } = canvas.getBoundingClientRect();
+    if (!cssW || !cssH) return;
+    const bounds = contentBounds();
+    scale = 1;
+    if (bounds) {
+      const cx = (bounds.minX + bounds.maxX) / 2;
+      const cy = (bounds.minY + bounds.maxY) / 2;
+      panX = cssW / 2 - cx;
+      panY = cssH / 2 - cy;
+    } else {
+      panX = panY = 0;
+    }
+    overview = false;
     render();
   }
 
@@ -611,7 +629,7 @@ function setupPaper(canvas, update = () => {}, width = () => DEFAULT_ERASER, sto
     });
     restore();
   }
-  return { clear, undo, redo, toggleFit, getView: () => ({ scale, panX, panY, overview }) };
+  return { clear, undo, redo, autoFit, resetZoom, getView: () => ({ scale, panX, panY, overview }) };
 }
 
 function onPress(button, action) {
@@ -633,7 +651,8 @@ function start() {
   const toolDock = el('toolDock');
   const eraserPopover = el('eraserPopover');
   const dockEraserSize = el('dockEraserSize');
-  const zoomFit = el('zoomFit');
+  const autoFitBtn = el('autoFit');
+  const zoomReset = el('zoomReset');
   const main = document.querySelector('main');
   const dialog = el('guideBox');
   const toast = el('toast');
@@ -724,8 +743,8 @@ function start() {
     main.style.setProperty('--grid-x', modX.toFixed(2) + 'px');
     main.style.setProperty('--grid-y', modY.toFixed(2) + 'px');
     main.style.setProperty('--grid-alpha', alpha.toFixed(4));
-    zoomFit.textContent = Math.round(viewScale * 100) + '%';
-    zoomFit.setAttribute('aria-pressed', String(isOverview));
+    zoomReset.textContent = Math.round(viewScale * 100) + '%';
+    autoFitBtn.setAttribute('aria-pressed', String(isOverview));
   }
 
   syncEraserUI();
@@ -834,7 +853,8 @@ function start() {
     }
   });
 
-  onPress(zoomFit, () => { closePopover(); paper.toggleFit(); });
+  onPress(autoFitBtn, () => { closePopover(); paper.autoFit(); });
+  onPress(zoomReset, () => { closePopover(); paper.resetZoom(); });
   onPress(trash, paper.clear);
   onPress(undo, paper.undo);
   onPress(redo, paper.redo);

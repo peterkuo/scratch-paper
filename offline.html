@@ -255,20 +255,20 @@ svg {
   background: rgba(34, 60, 92, 0.2);
   margin-inline: 4px;
 }
-#zoomFit {
-  min-width: 54px;
+#autoFit[aria-pressed="true"] {
+  background: rgba(24, 63, 167, 0.14);
+  color: #183fa7;
+}
+#zoomReset {
+  min-width: 50px;
   height: 44px;
-  padding-inline: 8px;
+  padding-inline: 6px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: #3d4852;
   white-space: nowrap;
-}
-#zoomFit[aria-pressed="true"] {
-  background: rgba(24, 63, 167, 0.14);
-  color: #183fa7;
 }
 #eraserPopover:not([hidden]) {
   position: absolute;
@@ -434,7 +434,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
         <span id="dockEraserSize" dir="ltr"></span>
       </button>
       <span class="dock-sep" aria-hidden="true"></span>
-      <button type="button" id="zoomFit" dir="ltr" data-label="zoomFit" aria-label="Fit drawing or reset zoom" aria-pressed="false">100%</button>
+      <button type="button" id="autoFit" class="pen-btn" data-label="autoFit" aria-label="Auto fit drawing to screen" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/></svg>
+      </button>
+      <button type="button" id="zoomReset" dir="ltr" data-label="zoomReset" aria-label="Reset zoom to 100%">100%</button>
     </div>
   </main>
   <dialog id="guideBox" aria-labelledby="guide">
@@ -1622,6 +1625,27 @@ for (const t of Object.values(messages)) {
   t.paperGuide = [t.guide, t.autoSave, t.zoomTitle, t.zoomGuide, t.eraser, t.eraseGuide,
     t.backupStart + t.screenshot + t.backupEnd, t.clearGuide].join(' ');
 }
+
+for (const [code, labels] of Object.entries({
+  "en": { "autoFit": "Auto fit drawing to screen", "zoomReset": "Reset zoom to 100%" },
+  "zh-TW": { "autoFit": "最佳滿版顯示（Auto Fit）", "zoomReset": "回到 100%" },
+  "zh-CN": { "autoFit": "最佳满屏显示（Auto Fit）", "zoomReset": "回到 100%" },
+  "ja": { "autoFit": "画面いっぱいに自動調整", "zoomReset": "100%に戻す" },
+  "ko": { "autoFit": "화면에 자동 맞춤", "zoomReset": "100%로 재설정" },
+  "es": { "autoFit": "Ajustar dibujo a la pantalla", "zoomReset": "Restablecer al 100%" },
+  "pt": { "autoFit": "Ajustar desenho à tela", "zoomReset": "Voltar a 100%" },
+  "fr": { "autoFit": "Ajuster le dessin à l’écran", "zoomReset": "Revenir à 100 %" },
+  "de": { "autoFit": "Zeichnung optimal einpassen", "zoomReset": "Auf 100 % zurücksetzen" },
+  "it": { "autoFit": "Adatta il disegno allo schermo", "zoomReset": "Torna al 100%" },
+  "ru": { "autoFit": "Подогнать рисунок по экрану", "zoomReset": "Сбросить масштаб до 100%" },
+  "tr": { "autoFit": "Çizimi ekrana otomatik sığdır", "zoomReset": "%100’e sıfırla" },
+  "ar": { "autoFit": "ملاءمة الرسم للشاشة تلقائيًا", "zoomReset": "العودة إلى 100%" },
+  "hi": { "autoFit": "चित्र को स्क्रीन पर ऑटो फ़िट करें", "zoomReset": "100% पर रीसेट करें" },
+  "bn": { "autoFit": "ছবি স্ক্রিনে অটো ফিট করুন", "zoomReset": "100%-এ ফিরুন" },
+  "id": { "autoFit": "Pas otomatis ke layar", "zoomReset": "Kembali ke 100%" },
+  "vi": { "autoFit": "Tự động vừa màn hình", "zoomReset": "Đặt lại 100%" },
+  "th": { "autoFit": "ปรับภาพให้เต็มจออัตโนมัติ", "zoomReset": "กลับเป็น 100%" }
+})) Object.assign(messages[code], labels);
 </script>
 <script>
 'use strict';
@@ -1853,6 +1877,12 @@ function setupPaper(canvas, update = () => {}, width = () => DEFAULT_ERASER, sto
     }
   }
 
+  function inkWorldWidth(sx) {
+    // Non-scaling uniform line-art width: 1.0 CSS mm at >= 100%,
+    // thinning proportionally below 100% with a 1-device-pixel floor.
+    return scale >= 1 ? MM / scale : Math.max(1 / sx, MM);
+  }
+
   function render() {
     const { width: cssW, height: cssH } = canvas.getBoundingClientRect();
     if (!cssW || !cssH || !canvas.width || !canvas.height) return;
@@ -1863,12 +1893,12 @@ function setupPaper(canvas, update = () => {}, width = () => DEFAULT_ERASER, sto
     const sx = densityX * scale;
     const sy = densityY * scale;
     ctx.setTransform(sx, 0, 0, sy, densityX * panX, densityY * panY);
-    ctx.lineWidth = MM / scale;
+    const uniformInk = inkWorldWidth(sx);
+    ctx.lineWidth = uniformInk;
     ctx.lineCap = 'round';
     ctx.strokeStyle = ctx.fillStyle = INK;
-    const minInkWorld = 1 / sx; // Floor at 1 device pixel when zoomed out.
     for (const { points, eraseMM, lineWidth } of strokes) {
-      const w = eraseMM > 0 ? lineWidth : Math.max(lineWidth, minInkWorld);
+      const w = eraseMM > 0 ? lineWidth : uniformInk;
       setTool(eraseMM, w);
       for (let i = 0; i < points.length; i++) drawSample(ctx, points[i - 1], points[i]);
       if (points.length > 1) drawSample(ctx, points.at(-1), null);
@@ -1919,7 +1949,9 @@ function setupPaper(canvas, update = () => {}, width = () => DEFAULT_ERASER, sto
     redoStack = [];
     if (strokes.length) expire();
     else update(true, !!discarded, false);
-    const strokeWidth = (eraseMM > 0 ? eraseMM : 1) * MM / scale;
+    const rect = canvas.getBoundingClientRect();
+    const sx = (canvas.width / (rect.width || 1)) * scale;
+    const strokeWidth = eraseMM > 0 ? (eraseMM * MM / scale) : inkWorldWidth(sx);
     setTool(eraseMM, strokeWidth);
     strokes.push({ points: [], eraseMM, lineWidth: strokeWidth });
     sample({ clientX: event.clientX, clientY: event.clientY });
@@ -2193,34 +2225,44 @@ function setupPaper(canvas, update = () => {}, width = () => DEFAULT_ERASER, sto
     syncButtons();
   }
 
-  function toggleFit() {
+  function autoFit() {
     const { width: cssW, height: cssH } = canvas.getBoundingClientRect();
     if (!cssW || !cssH) return;
     const bounds = contentBounds();
-    if (overview || !bounds) {
+    if (!bounds) {
       scale = 1;
-      if (bounds) {
-        const cx = (bounds.minX + bounds.maxX) / 2;
-        const cy = (bounds.minY + bounds.maxY) / 2;
-        panX = cssW / 2 - cx;
-        panY = cssH / 2 - cy;
-      } else {
-        panX = panY = 0;
-      }
+      panX = panY = 0;
       overview = false;
     } else {
-      const padX = 24, padTop = 52, padBottom = 74;
+      const padX = 16, padTop = 52, padBottom = 72;
       const availW = Math.max(cssW - padX * 2, 40);
       const availH = Math.max(cssH - padTop - padBottom, 40);
       const bw = Math.max(bounds.maxX - bounds.minX, MM * 4);
       const bh = Math.max(bounds.maxY - bounds.minY, MM * 4);
-      scale = clamp(Math.min(1, availW / bw, availH / bh), MIN_ZOOM, 1);
+      scale = clamp(Math.min(availW / bw, availH / bh), MIN_ZOOM, MAX_ZOOM);
       const cx = (bounds.minX + bounds.maxX) / 2;
       const cy = (bounds.minY + bounds.maxY) / 2;
       panX = cssW / 2 - cx * scale;
       panY = padTop + availH / 2 - cy * scale;
       overview = true;
     }
+    render();
+  }
+
+  function resetZoom() {
+    const { width: cssW, height: cssH } = canvas.getBoundingClientRect();
+    if (!cssW || !cssH) return;
+    const bounds = contentBounds();
+    scale = 1;
+    if (bounds) {
+      const cx = (bounds.minX + bounds.maxX) / 2;
+      const cy = (bounds.minY + bounds.maxY) / 2;
+      panX = cssW / 2 - cx;
+      panY = cssH / 2 - cy;
+    } else {
+      panX = panY = 0;
+    }
+    overview = false;
     render();
   }
 
@@ -2237,7 +2279,7 @@ function setupPaper(canvas, update = () => {}, width = () => DEFAULT_ERASER, sto
     });
     restore();
   }
-  return { clear, undo, redo, toggleFit, getView: () => ({ scale, panX, panY, overview }) };
+  return { clear, undo, redo, autoFit, resetZoom, getView: () => ({ scale, panX, panY, overview }) };
 }
 
 function onPress(button, action) {
@@ -2259,7 +2301,8 @@ function start() {
   const toolDock = el('toolDock');
   const eraserPopover = el('eraserPopover');
   const dockEraserSize = el('dockEraserSize');
-  const zoomFit = el('zoomFit');
+  const autoFitBtn = el('autoFit');
+  const zoomReset = el('zoomReset');
   const main = document.querySelector('main');
   const dialog = el('guideBox');
   const toast = el('toast');
@@ -2350,8 +2393,8 @@ function start() {
     main.style.setProperty('--grid-x', modX.toFixed(2) + 'px');
     main.style.setProperty('--grid-y', modY.toFixed(2) + 'px');
     main.style.setProperty('--grid-alpha', alpha.toFixed(4));
-    zoomFit.textContent = Math.round(viewScale * 100) + '%';
-    zoomFit.setAttribute('aria-pressed', String(isOverview));
+    zoomReset.textContent = Math.round(viewScale * 100) + '%';
+    autoFitBtn.setAttribute('aria-pressed', String(isOverview));
   }
 
   syncEraserUI();
@@ -2460,7 +2503,8 @@ function start() {
     }
   });
 
-  onPress(zoomFit, () => { closePopover(); paper.toggleFit(); });
+  onPress(autoFitBtn, () => { closePopover(); paper.autoFit(); });
+  onPress(zoomReset, () => { closePopover(); paper.resetZoom(); });
   onPress(trash, paper.clear);
   onPress(undo, paper.undo);
   onPress(redo, paper.redo);

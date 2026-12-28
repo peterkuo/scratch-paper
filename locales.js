@@ -1127,3 +1127,24 @@ for (const t of Object.values(messages)) {
   t.paperGuide = [t.guide, t.autoSave, t.zoomTitle, t.zoomGuide, t.eraser, t.eraseGuide,
     t.backupStart + t.screenshot + t.backupEnd, t.clearGuide].join(' ');
 }
+
+for (const [code, labels] of Object.entries({
+  "en": { "autoFit": "Auto fit drawing to screen", "zoomReset": "Reset zoom to 100%" },
+  "zh-TW": { "autoFit": "最佳滿版顯示（Auto Fit）", "zoomReset": "回到 100%" },
+  "zh-CN": { "autoFit": "最佳满屏显示（Auto Fit）", "zoomReset": "回到 100%" },
+  "ja": { "autoFit": "画面いっぱいに自動調整", "zoomReset": "100%に戻す" },
+  "ko": { "autoFit": "화면에 자동 맞춤", "zoomReset": "100%로 재설정" },
+  "es": { "autoFit": "Ajustar dibujo a la pantalla", "zoomReset": "Restablecer al 100%" },
+  "pt": { "autoFit": "Ajustar desenho à tela", "zoomReset": "Voltar a 100%" },
+  "fr": { "autoFit": "Ajuster le dessin à l’écran", "zoomReset": "Revenir à 100 %" },
+  "de": { "autoFit": "Zeichnung optimal einpassen", "zoomReset": "Auf 100 % zurücksetzen" },
+  "it": { "autoFit": "Adatta il disegno allo schermo", "zoomReset": "Torna al 100%" },
+  "ru": { "autoFit": "Подогнать рисунок по экрану", "zoomReset": "Сбросить масштаб до 100%" },
+  "tr": { "autoFit": "Çizimi ekrana otomatik sığdır", "zoomReset": "%100’e sıfırla" },
+  "ar": { "autoFit": "ملاءمة الرسم للشاشة تلقائيًا", "zoomReset": "العودة إلى 100%" },
+  "hi": { "autoFit": "चित्र को स्क्रीन पर ऑटो फ़िट करें", "zoomReset": "100% पर रीसेट करें" },
+  "bn": { "autoFit": "ছবি স্ক্রিনে অটো ফিট করুন", "zoomReset": "100%-এ ফিরুন" },
+  "id": { "autoFit": "Pas otomatis ke layar", "zoomReset": "Kembali ke 100%" },
+  "vi": { "autoFit": "Tự động vừa màn hình", "zoomReset": "Đặt lại 100%" },
+  "th": { "autoFit": "ปรับภาพให้เต็มจออัตโนมัติ", "zoomReset": "กลับเป็น 100%" }
+})) Object.assign(messages[code], labels);

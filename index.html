@@ -75,7 +75,10 @@
         <span id="dockEraserSize" dir="ltr"></span>
       </button>
       <span class="dock-sep" aria-hidden="true"></span>
-      <button type="button" id="zoomFit" dir="ltr" data-label="zoomFit" aria-label="Fit drawing or reset zoom" aria-pressed="false">100%</button>
+      <button type="button" id="autoFit" class="pen-btn" data-label="autoFit" aria-label="Auto fit drawing to screen" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/></svg>
+      </button>
+      <button type="button" id="zoomReset" dir="ltr" data-label="zoomReset" aria-label="Reset zoom to 100%">100%</button>
     </div>
   </main>
   <dialog id="guideBox" aria-labelledby="guide">
