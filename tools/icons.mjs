@@ -1,4 +1,4 @@
-// Original plus sign for the example. Replace with project-specific artwork.
+// Draw a navy-framed expandable drafting sheet with blue, black, and red strokes.
 import { deflateSync, crc32 } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 function number(n) {
@@ -10,18 +10,36 @@ function chunk(type, data) {
   const input = Buffer.concat([Buffer.from(type), data]);
   return Buffer.concat([number(data.length),input,number(crc32(input))]);
 }
-mkdirSync('icons',{recursive:true});
-for (const n of [180,192,512]) {
+function renderIcon(n, pixel) {
   const data = Buffer.alloc((n*3+1)*n);
   for (let y=0;y<n;y++) for (let x=0;x<n;x++) {
-    const dx = Math.abs(x+.5-n/2), dy = Math.abs(y+.5-n/2);
-    const ink = Math.min(dx,dy)<n*.048 && Math.max(dx,dy)<n*.235;
-    data.writeUIntBE(ink ? 0xf5f3ec : 0x345747, y*(n*3+1)+1+x*3, 3);
+    const color = pixel((x + .5) / n, (y + .5) / n);
+    data.writeUIntBE(color, y*(n*3+1)+1+x*3, 3);
   }
-  const png = Buffer.concat([
+  return Buffer.concat([
     Buffer.from('89504e470d0a1a0a','hex'),
     chunk('IHDR',Buffer.concat([number(n),number(n),Buffer.from([8,2,0,0,0])])),
     chunk('IDAT',deflateSync(data)),chunk('IEND',Buffer.alloc(0))
   ]);
-  writeFileSync('icons/app-'+n+'.png',png,{flag:'wx'});
+}
+mkdirSync('icons',{recursive:true});
+for (const n of [180,192,512]) {
+  writeFileSync('icons/app-'+n+'.png', renderIcon(n, (u, v) => {
+    let color = 0x223c5c;
+    const br = (
+      ((u >= .09 && u < .23 && v >= .09 && v < .13) || (u >= .09 && u < .13 && v >= .09 && v < .23)) ||
+      ((u >= .77 && u < .91 && v >= .09 && v < .13) || (u >= .87 && u < .91 && v >= .09 && v < .23)) ||
+      ((u >= .09 && u < .23 && v >= .87 && v < .91) || (u >= .09 && u < .13 && v >= .77 && v < .91)) ||
+      ((u >= .77 && u < .91 && v >= .87 && v < .91) || (u >= .87 && u < .91 && v >= .77 && v < .91))
+    );
+    if (br) color = 0xdbe6f5;
+    if (u >= .18 && u < .82 && v >= .18 && v < .82) {
+      color = 0xfaf8f0;
+      if (Math.abs((u - .18) % .16) < .014 || Math.abs((v - .18) % .16) < .014) color = 0xe2dfd2;
+      if (u >= .28 && u < .72 && v >= .33 && v < .385) color = 0x183fa7;
+      if (u >= .28 && u < .66 && v >= .475 && v < .53) color = 0x1f2421;
+      if (u >= .28 && u < .58 && v >= .62 && v < .675) color = 0xb82e24;
+    }
+    return color;
+  }));
 }

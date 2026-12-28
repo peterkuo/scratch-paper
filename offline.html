@@ -2,113 +2,462 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, minimum-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="scratch-paper — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#faf8f0">
+  <meta name="description" content="Scratch Paper — an infinite zoomable line-art canvas with blue, black, and red pens, adjustable eraser, and 20-step undo/redo.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="scratch-paper">
-  <meta property="og:description" content="scratch-paper — a simple offline counter for phones, tablets and desktops.">
-  <title>scratch-paper</title>
+  <meta property="og:title" content="Scratch Paper">
+  <meta property="og:description" content="An infinite zoomable line-art canvas with blue, black, and red pens, adjustable eraser, and 20-step undo/redo.">
+  <title>Scratch Paper</title>
   <meta name="robots" content="noindex">
   <style>
-:root { --bg:#f5f3ec; --surface:#fffef9; --ink:#2c382f; --accent:#345747; --line:#e5e5dc; --radius:12px; --tap-min:44px; font: 100%/1.5 system-ui,sans-serif; background:var(--bg); color:var(--ink) }
-* { box-sizing:border-box }
-[hidden] { display: none !important; }
-/* Keep the backdrop full-bleed and the header below the upper blur. */
-:root { --top-gap: 40px }
+:root {
+  --bg: #faf8f0;
+  --surface: #fffef9;
+  --ink: #2c3530;
+  --accent: #223c5c;
+  --line: #e4e0d3;
+  --radius: 12px;
+  --tap-min: 44px;
+  --toolbar: 48px;
+  --grid: 40px;
+  --grid-step: var(--grid);
+  --grid-x: 0px;
+  --grid-y: 0px;
+  --grid-alpha: 0.14;
+  --top-gap: 40px;
+  --left: env(safe-area-inset-left, 0px);
+  --right: env(safe-area-inset-right, 0px);
+  --bottom: env(safe-area-inset-bottom, 0px);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(40px,6svh,72px) }
+  :root { --top-gap: clamp(20px, 5.5svh, 52px); }
 }
 @media (max-width: 600px) {
-  :root { --top-gap: 12px }
+  :root { --top-gap: 12px; }
 }
 @media (max-height: 500px) {
-  :root { --top-gap: 28px }
+  :root { --top-gap: 28px; }
 }
-body { margin:0; padding:calc(env(safe-area-inset-top,0px) + var(--top-gap)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); min-height:100vh; min-height:100dvh; display:grid; justify-items:center }
-main { width:min(100%,44rem); min-width:0; display:grid; grid-template-rows:auto 1fr auto auto; gap:clamp(10px,2vh,24px) }
-header,form,section { display:flex; gap:10px; align-items:center; justify-content:space-between }
-strong { overflow-wrap:anywhere }
-header small { margin-inline-end:auto; user-select:text; -webkit-user-select:text; pointer-events:auto; white-space:nowrap }
-button,select,#offline { min-width:44px; min-height:46px; font:inherit; border:0; border-radius:12px; background:#e5e5dc; color:inherit; padding:8px; cursor:pointer; touch-action:manipulation }
-select { max-width:35%; font-size:1rem }
-#language { min-width:min(7.4rem,100%); max-width:100%; white-space:nowrap }
-.lang-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:.75rem }
-.lang-row label { font-weight:600; flex:0 0 auto }
-.lang-row #language { flex:1 1 auto; min-width:min(7.4rem,100%); max-width:100% }
-button:active { filter:brightness(.88) }
-:focus-visible { outline:3px solid #246454; outline-offset:2px }
-output { place-self:center; font:500 clamp(2rem,14vmin,7rem)/1.2 system-ui; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; max-width:100% }
-section button { flex:1; font-size:2.5rem; min-height:clamp(64px,17vh,160px) }
-#add { background:#345747; color:white }
-dialog { color:inherit; width:min(92vw,28rem); max-height:86dvh; overflow:auto; border:0; border-radius:18px; background:#fffef9; padding:20px }
-dialog::backdrop { background:#262d294d }
-h2 { margin:0 }
-h3 { margin-bottom:.25rem }
-p { margin-top:.25rem }
-#share { display:block; width:100%; margin-top:.75rem; background:var(--line,#e5e5dc); overflow-wrap:anywhere }
-#offline { display:block; margin-top:1rem; text-align:center }
-footer { border-top:1px solid #d3d3c9; margin-top:1.5rem; padding-top:1rem; font-size:.92rem }
-.footer-links { display:flex; flex-direction:column; align-items:flex-start; gap:.25rem }
-.footer-links a { min-height:44px; display:inline-flex; align-items:center }
-footer a,summary { color:#345747; cursor:pointer }
-pre { white-space:pre-wrap; overflow-wrap:anywhere }
+:root {
+  --top: calc(env(safe-area-inset-top, 0px) + var(--top-gap));
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+}
+#paperTop {
+  position: fixed;
+  inset: 0 0 auto;
+  height: calc(var(--top) + var(--toolbar));
+  background-color: var(--bg);
+  pointer-events: none;
+  z-index: 0;
+}
+main {
+  height: 100%;
+  position: relative;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(to right, rgba(64, 82, 102, var(--grid-alpha)) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(64, 82, 102, var(--grid-alpha)) 1px, transparent 1px);
+  background-size: var(--grid-step) var(--grid-step);
+  background-position: var(--grid-x) calc(var(--top) + var(--grid-y));
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+canvas {
+  display: block;
+  position: absolute;
+  inset: var(--top) 0 0;
+  z-index: 1;
+  width: 100%;
+  height: calc(100% - var(--top));
+  cursor: crosshair;
+  touch-action: none;
+}
+canvas.panning { cursor: grab; }
+canvas.panning-active { cursor: grabbing; }
+header {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  right: var(--right);
+  height: var(--toolbar);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.bar-left, .bar-right {
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+}
+button, select {
+  color: inherit;
+  font: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+#trash, #undo, #redo, #help {
+  width: 48px;
+  height: var(--toolbar);
+  display: grid;
+  place-items: center;
+  color: #4b5563;
+}
+#trash { color: #3d4852; margin-inline-end: 10px; }
+#undo, #redo { color: #183fa7; }
+#trash:disabled, #undo:disabled, #redo:disabled { color: #9aa0a6; cursor: default; }
+#trash svg, #undo svg, #redo svg { width: 24px; height: 24px; }
+#undo svg, #redo svg { stroke-width: 2.2; stroke-linejoin: round; }
+#trash:enabled:active { color: #9b3024; }
+#undo:enabled, #redo:enabled { background: rgba(255, 255, 255, 0.72); border-radius: 50%; }
+#version {
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #5b6670;
+  user-select: text;
+  -webkit-user-select: text;
+  pointer-events: auto;
+  cursor: text;
+  white-space: nowrap;
+  padding-inline: 4px;
+}
+#version .byline { color: #5b6670; opacity: 0.86; }
+svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+:focus-visible { outline: 2px solid #223c5c; outline-offset: 2px; }
 
-#update[hidden] { display: none }
-#update { max-width:100%; padding:8px 12px; border-radius:10px; background:#e5e5dc; overflow-wrap:anywhere }
-#update:disabled { opacity:.6 }
-#updateStatus:not(:empty) { display:block; margin-block:6px; font-size:.94rem }
-#offline { overflow-wrap:anywhere }
+#eraser:not([hidden]) {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--top) + 48px);
+  left: calc(var(--left) + 12px);
+  right: calc(var(--right) + 12px);
+  width: fit-content;
+  max-width: calc(100% - var(--left) - var(--right) - 24px);
+  margin-inline: auto;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: #223c5c;
+  color: #faf8f0;
+  pointer-events: none;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.45;
+}
+#eraserSize { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#saveWarning {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--top) + 52px);
+  left: calc(var(--left) + 12px);
+  right: calc(var(--right) + 12px);
+  width: fit-content;
+  max-width: min(30rem, 85%);
+  margin: 0 auto;
+  background: #fffaf2;
+  color: #872d1b;
+  padding: 6px 12px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 14px;
+  pointer-events: none;
+}
 
-/* Keep the release chooser inside Help. Allow long labels and large text. */
-#versions { margin-block:1rem; border-block:1px solid var(--line,#d3d3c9); overflow-wrap:anywhere }
-#versions summary { display:list-item; margin:0; padding-block:12px; min-height:46px; font-weight:600; cursor:pointer }
-#versions[open] { padding-bottom:10px }
-#versions p { margin:6px 0 12px; font-size:.94rem; line-height:1.5 }
-.current-version { font-weight:600 }
-#pastVersions { list-style:none; padding:0; margin:0 }
-#pastVersions li { display:flex; align-items:center; gap:6px; padding:8px 0; border-top:1px solid var(--line,#d3d3c9); flex-wrap:wrap }
-#pastVersions div { flex:1 0 6rem; font-weight:600; font-variant-numeric:tabular-nums }
-#pastVersions time { display:block; font-weight:400; font-size:.85rem; color:var(--soft,inherit) }
-#pastVersions a,#allVersions { display:flex; align-items:center; justify-content:center; font:inherit; color:inherit; background:var(--line,#e5e5dc); text-decoration:none; padding:8px 12px; border-radius:12px; min-width:48px; min-height:44px; text-align:center; touch-action:manipulation }
-#pastVersions span { display:flex; flex-wrap:wrap; gap:6px; flex:2 0 max-content; max-width:100% }
-#pastVersions a { flex:1 0 auto; min-width:4rem; max-width:100%; overflow-wrap:break-word }
-#allVersions { width:100%; margin-top:4px; cursor:pointer }
-#versions [hidden] { display:none }
-#versions :focus-visible { outline:2px solid currentColor; outline-offset:-2px }
-#pastVersions a:active { opacity:.72 }
-#toast { display:none; position:fixed; inset:max(14px,env(safe-area-inset-top,0px)) auto auto 50%; transform:translateX(-50%); margin:0; padding:10px 16px; border:0; border-radius:999px; background:var(--ink); color:var(--surface); font-size:.94rem; max-width:min(92vw,24rem); text-align:center; box-shadow:0 6px 20px #0003; pointer-events:none; opacity:0; transition:opacity .18s ease }
-#toast:popover-open, #toast.show { display:block; opacity:1 }
+#toolDock {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(var(--bottom) + 14px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(255, 254, 249, 0.92);
+  box-shadow: 0 3px 12px rgba(34, 60, 92, 0.14);
+  border: 1px solid rgba(34, 60, 92, 0.18);
+  max-width: calc(100% - var(--left) - var(--right) - 16px);
+}
+#toolDock .pen-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #3d4852;
+}
+#toolDock .pen-btn[aria-pressed="true"] {
+  background: rgba(34, 60, 92, 0.12);
+}
+#toolDock .swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  transition: transform 0.12s ease;
+}
+#toolDock .pen-btn[aria-pressed="true"] .swatch {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 2px #fffef9, 0 0 0 4px currentColor;
+}
+#toolDock .swatch-blue { background: #183fa7; color: #183fa7; }
+#toolDock .swatch-black { background: #1f2421; color: #1f2421; }
+#toolDock .swatch-red { background: #b82e24; color: #b82e24; }
+#penEraser[aria-pressed="true"] {
+  background: #223c5c;
+  color: #faf8f0;
+}
+#dockEraserSize {
+  position: absolute;
+  bottom: 5px;
+  right: 4px;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.dock-sep {
+  width: 1px;
+  height: 24px;
+  background: rgba(34, 60, 92, 0.2);
+  margin-inline: 4px;
+}
+#zoomFit {
+  min-width: 54px;
+  height: 44px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #3d4852;
+  white-space: nowrap;
+}
+#zoomFit[aria-pressed="true"] {
+  background: rgba(24, 63, 167, 0.14);
+  color: #183fa7;
+}
+#eraserPopover:not([hidden]) {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px;
+  border-radius: 999px;
+  background: #fffef9;
+  border: 1px solid rgba(34, 60, 92, 0.22);
+  box-shadow: 0 4px 16px rgba(34, 60, 92, 0.18);
+}
+#eraserPopover button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #3d4852;
+  padding-inline: 6px;
+}
+#eraserPopover button[aria-pressed="true"] {
+  background: #223c5c;
+  color: #faf8f0;
+}
+
+dialog {
+  color: inherit;
+  width: min(92vw, 28rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop { background: rgba(34, 42, 48, 0.34); }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+h2 { margin: 0; font-size: 20px; }
+h3 { margin: 14px 0 4px; font-size: 16px; }
+p { margin: 6px 0 10px; }
+#close { font-size: 26px; }
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-block: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.lang-row label { font-weight: 600; flex: 0 0 auto; }
+.lang-row select {
+  flex: 0 1 auto;
+  min-width: min(7.4rem, 60%);
+  max-width: 65%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #eeece2;
+  font-size: 1rem;
+}
+#share, #update, #offline {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #eeece2;
+  text-align: center;
+  text-decoration: none;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+#update[hidden] { display: none; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+#instructions { margin-block: 14px; }
+footer { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 12px; font-size: 0.92rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: #223c5c; cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: inherit; }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: #eeece2; text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+#toast { display: none; position: fixed; inset: max(14px, env(safe-area-inset-top, 0px)) auto auto 50%; transform: translateX(-50%); margin: 0; padding: 10px 16px; border: 0; border-radius: 999px; background: var(--ink); color: var(--surface); font-size: 0.94rem; max-width: min(92vw, 24rem); text-align: center; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); pointer-events: none; opacity: 0; transition: opacity 0.18s ease; }
+#toast:popover-open, #toast.show { display: block; opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 </style>
 </head>
 <body>
+  <div id="paperTop" aria-hidden="true"></div>
   <main>
+    <canvas id="paper" data-label="paperGuide" aria-label="Infinite zoomable scratch paper. Draw with one finger, pinch with two fingers to zoom and pan."></canvas>
     <header>
-      <strong dir="ltr">scratch-paper</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+      <div class="bar-left">
+        <button id="trash" type="button" data-label="discard" aria-label="Discard" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8.5 5V3.6A1.6 1.6 0 0 1 10.1 2h3.8a1.6 1.6 0 0 1 1.6 1.6V5"/>
+            <path d="M3 5.5h18" stroke-width="2.3"/>
+            <path d="M5 8.5 6 20q.1 2 2 2h8q1.9 0 2-2l1-11.5"/>
+            <path d="m8.5 9.5.5 9m3-9v9m3.5-9-.5 9" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <button id="undo" type="button" data-label="undo" aria-label="Undo" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 4 3 10l6 6M4 10h10a7 7 0 0 1 7 7v2"/>
+          </svg>
+        </button>
+        <button id="redo" type="button" data-label="redo" aria-label="Redo" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m15 4 6 6-6 6M20 10H10a7 7 0 0 0-7 7v2"/>
+          </svg>
+        </button>
+      </div>
+      <div class="bar-right">
+        <small id="version" dir="ltr"><span id="release"></span> <span class="byline">by TaiOne</span></small>
+        <button id="help" type="button" data-label="help" aria-label="Help" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.4 2.6Q12 12.4 12 14m0 3h.01"/></svg>
+        </button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+    <span id="eraser" role="status" hidden>
+      <span data-text="eraser"></span> <bdi id="eraserSize" dir="ltr"></bdi>
+    </span>
+    <p id="saveWarning" data-text="saveWarning" role="alert" hidden></p>
+    <div id="toolDock" role="toolbar" data-label="tools" aria-label="Drawing tools">
+      <div id="eraserPopover" role="group" data-label="eraserWidth" aria-label="Eraser width" hidden>
+        <button type="button" data-width="2">2</button>
+        <button type="button" data-width="5">5</button>
+        <button type="button" data-width="10">10</button>
+        <button type="button" data-width="20">20</button>
+        <button type="button" data-width="30">30</button>
+      </div>
+      <button type="button" id="penBlue" class="pen-btn" data-tool="blue" data-label="penBlue" aria-label="Blue pen" aria-pressed="true"><span class="swatch swatch-blue" aria-hidden="true"></span></button>
+      <button type="button" id="penBlack" class="pen-btn" data-tool="black" data-label="penBlack" aria-label="Black pen" aria-pressed="false"><span class="swatch swatch-black" aria-hidden="true"></span></button>
+      <button type="button" id="penRed" class="pen-btn" data-tool="red" data-label="penRed" aria-label="Red pen" aria-pressed="false"><span class="swatch swatch-red" aria-hidden="true"></span></button>
+      <button type="button" id="penEraser" class="pen-btn" data-tool="eraser" data-label="eraserTool" aria-label="Eraser (hold for width)" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21 10-10a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0L3 13a2.4 2.4 0 0 0 0 3.4L6.6 20A1.5 1.5 0 0 0 7.7 20.5H19"/><path d="m8.5 7.5 8 8"/></svg>
+        <span id="dockEraserSize" dir="ltr"></span>
+      </button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button type="button" id="zoomFit" dir="ltr" data-label="zoomFit" aria-label="Fit drawing or reset zoom" aria-pressed="false">100%</button>
+    </div>
   </main>
-  <dialog aria-labelledby="guide">
+  <dialog id="guideBox" aria-labelledby="guide">
     <form method="dialog">
       <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" aria-label="Close">×</button>
+      <button id="close" data-label="close" aria-label="Close">×</button>
     </form>
     <div class="lang-row">
       <label for="language" data-text="language">Language</label>
       <select id="language" aria-label="Language"></select>
     </div>
+    <div class="lang-row">
+      <label for="eraserWidth" data-text="eraserWidth">Eraser width</label>
+      <select id="eraserWidth" dir="ltr" aria-label="Eraser width"></select>
+    </div>
     <button id="share" type="button" data-text="share">Share</button>
+    <div id="instructions">
+      <p><span data-text="guide"></span><br><span data-text="autoSave"></span></p>
+      <p><strong data-text="zoomTitle"></strong><br><span data-text="zoomGuide"></span></p>
+      <p><strong data-text="eraser"></strong><br><span data-text="eraseGuide"></span></p>
+      <p><span data-text="backupStart"></span><strong data-text="screenshot"></strong><span data-text="backupEnd"></span></p>
+      <p data-text="clearGuide"></p>
+    </div>
     <p data-text="fixedVersion"></p>
     <footer>
       <p data-text="author"></p>
@@ -814,119 +1163,1410 @@ function detectLanguage(preferences, language) {
 }
 
 if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+
+// Scratch Paper localized strings across all 18 languages.
+for (const [code, labels] of Object.entries({
+  "en": {
+    "appTitle": "Scratch Paper",
+    "guide": "Draw pure line art with blue, black, or red pens (fixed 1.0 mm on screen).",
+    "autoSave": "This browser saves your sheet automatically so you can continue after reloading.",
+    "zoomTitle": "Zoom & pan",
+    "zoomGuide": "Pinch and drag with two fingers (or scroll wheel and Space+drag) to zoom and expand the sheet. Tap the percentage to fit the whole drawing or return to 100%.",
+    "eraser": "Eraser",
+    "eraserWidth": "Eraser width",
+    "eraseGuide": "Tap the eraser at the bottom to erase. Hold the eraser (or right-click) to pick 2–30 mm quickly.",
+    "backupStart": "To keep a copy, zoom to fit and use your device’s ",
+    "screenshot": "screenshot",
+    "backupEnd": " feature.",
+    "clearGuide": "Use the top-left arrows for 20-step undo/redo. Tap the bin to clear immediately, with 3 seconds to restore the whole sheet.",
+    "clean": "The download contains a blank sheet.",
+    "discard": "Discard",
+    "undo": "Undo",
+    "redo": "Redo",
+    "saveWarning": "Changes couldn’t be saved. Take a screenshot before leaving.",
+    "tools": "Drawing tools",
+    "penBlue": "Blue pen",
+    "penBlack": "Black pen",
+    "penRed": "Red pen",
+    "eraserTool": "Eraser (hold for width)",
+    "zoomFit": "Fit whole drawing or return to 100%"
+  },
+  "zh-TW": {
+    "appTitle": "草稿紙",
+    "guide": "純線稿草稿紙，提供藍、黑、紅三色原子筆（螢幕固定 1.0 mm）。",
+    "autoSave": "草稿會自動儲存在這個瀏覽器，重整或關閉再開都能接著畫。",
+    "zoomTitle": "無限縮放與平移",
+    "zoomGuide": "兩指縮放與平移無限延伸紙面（電腦支援滾輪縮放、空白鍵或中右鍵拖曳）。點右下比例可一鍵全覽整張圖或回到 100%。",
+    "eraser": "橡皮擦",
+    "eraserWidth": "橡皮擦寬度",
+    "eraseGuide": "點下方橡皮擦即可擦除；長按（或按右鍵）可快速切換 2～30 mm 寬度。",
+    "backupStart": "要保留成品時，請切到全覽後使用裝置內建的",
+    "screenshot": "螢幕截圖",
+    "backupEnd": "功能備份。",
+    "clearGuide": "左上箭頭支援 20 步復原與重做。點垃圾桶立即清空，3 秒內點復原可還原整張草稿。",
+    "clean": "下載的是空白草稿紙。",
+    "discard": "丟棄",
+    "undo": "復原",
+    "redo": "重做",
+    "saveWarning": "無法儲存變更，離開前請先截圖。",
+    "tools": "繪圖工具",
+    "penBlue": "藍筆",
+    "penBlack": "黑筆",
+    "penRed": "紅筆",
+    "eraserTool": "橡皮擦（長按調寬度）",
+    "zoomFit": "全覽整張圖或回到 100%"
+  },
+  "zh-CN": {
+    "appTitle": "草稿纸",
+    "guide": "纯线稿草稿纸，提供蓝、黑、红三色笔（屏幕固定 1.0 mm）。",
+    "autoSave": "草稿会自动保存在这个浏览器中，刷新或重新打开都能接着画。",
+    "zoomTitle": "缩放与平移",
+    "zoomGuide": "双指缩放和平移扩展纸面（电脑支持滚轮缩放、空格键或中右键拖动）。点比例可一键全览整张图或回到 100%。",
+    "eraser": "橡皮擦",
+    "eraserWidth": "橡皮擦宽度",
+    "eraseGuide": "点底部橡皮擦即可擦除；长按（或右键）可快速切换 2～30 mm 宽度。",
+    "backupStart": "需要保存时，请切到全览后使用设备自带的",
+    "screenshot": "截屏",
+    "backupEnd": "功能备份。",
+    "clearGuide": "左上箭头支持 20 步撤销与重做。点垃圾桶立即清空，3 秒内点撤销可恢复整张草稿。",
+    "clean": "下载的是空白草稿纸。",
+    "discard": "丢弃",
+    "undo": "撤销",
+    "redo": "重做",
+    "saveWarning": "无法保存更改，请在离开前截屏。",
+    "tools": "绘图工具",
+    "penBlue": "蓝笔",
+    "penBlack": "黑笔",
+    "penRed": "红笔",
+    "eraserTool": "橡皮擦（长按调宽度）",
+    "zoomFit": "全览整张图或回到 100%"
+  },
+  "ja": {
+    "appTitle": "下書き用紙",
+    "guide": "青・黒・赤の3色ペン（画面上 1.0 mm 固定）で描ける線画用下書き用紙です。",
+    "autoSave": "内容はブラウザに自動保存され、開き直しても続きを描けます。",
+    "zoomTitle": "拡大縮小と移動",
+    "zoomGuide": "2本指で拡大縮小・移動して広く描けます（PCはホイール・Spaceドラッグ対応）。倍率タップで全体表示と100%を切替。",
+    "eraser": "消しゴム",
+    "eraserWidth": "消しゴムの幅",
+    "eraseGuide": "下の消しゴムをタップして消します。長押し（右クリック）で2〜30 mmを素早く変更できます。",
+    "backupStart": "保存したいときは全体表示にして端末の",
+    "screenshot": "スクリーンショット",
+    "backupEnd": "機能を使ってください。",
+    "clearGuide": "左上の矢印で20手まで元に戻す・やり直し可能。ごみ箱で即消去し、3秒以内なら全体を戻せます。",
+    "clean": "ダウンロードした用紙は白紙です。",
+    "discard": "消去",
+    "undo": "元に戻す",
+    "redo": "やり直し",
+    "saveWarning": "変更を保存できません。閉じる前にスクリーンショットを撮ってください。",
+    "tools": "描画ツール",
+    "penBlue": "青ペン",
+    "penBlack": "黒ペン",
+    "penRed": "赤ペン",
+    "eraserTool": "消しゴム（長押しで幅変更）",
+    "zoomFit": "全体表示または100%に戻す"
+  },
+  "ko": {
+    "appTitle": "연습장",
+    "guide": "파랑·검정·빨강 펜(화면 기준 1.0 mm 고정)으로 선화를 그리는 연습장입니다.",
+    "autoSave": "이 브라우저에 자동 저장되어 새로고침해도 이어서 그릴 수 있어요.",
+    "zoomTitle": "확대·축소 및 이동",
+    "zoomGuide": "두 손가락으로 확대·축소하고 이동하며 넓게 그리세요. 비율을 누르면 전체 보기와 100%를 전환합니다.",
+    "eraser": "지우개",
+    "eraserWidth": "지우개 너비",
+    "eraseGuide": "아래 지우개를 눌러 지우고, 길게 눌러(우클릭) 2~30 mm 너비를 빠르게 바꾸세요.",
+    "backupStart": "보관하려면 전체 보기에서 기기의 ",
+    "screenshot": "화면 캡처",
+    "backupEnd": " 기능을 사용하세요.",
+    "clearGuide": "왼쪽 위 화살표로 최대 20단계 실행 취소·다시 실행이 가능합니다. 휴지통 삭제 후 3초 안에 전체 복원할 수 있어요.",
+    "clean": "빈 연습장이 다운로드됩니다.",
+    "discard": "지우기",
+    "undo": "실행 취소",
+    "redo": "다시 실행",
+    "saveWarning": "변경 사항을 저장할 수 없습니다. 나가기 전에 화면을 캡처하세요.",
+    "tools": "그리기 도구",
+    "penBlue": "파란 펜",
+    "penBlack": "검은 펜",
+    "penRed": "빨간 펜",
+    "eraserTool": "지우개(길게 눌러 너비 변경)",
+    "zoomFit": "전체 보기 또는 100%로 돌아가기"
+  },
+  "es": {
+    "appTitle": "Papel borrador",
+    "guide": "Dibuja trazos limpios con bolígrafo azul, negro o rojo (1,0 mm fijo en pantalla).",
+    "autoSave": "El navegador guarda el borrador automáticamente para continuar luego.",
+    "zoomTitle": "Zoom y desplazamiento",
+    "zoomGuide": "Pellizca y arrastra con dos dedos para ampliar y mover el lienzo. Toca el porcentaje para ver todo o volver al 100%.",
+    "eraser": "Borrador",
+    "eraserWidth": "Ancho del borrador",
+    "eraseGuide": "Toca el borrador abajo para borrar; mantenlo pulsado para elegir entre 2 y 30 mm.",
+    "backupStart": "Para guardar una copia, ajusta la vista y usa la ",
+    "screenshot": "captura de pantalla",
+    "backupEnd": " del dispositivo.",
+    "clearGuide": "Las flechas superiores permiten deshacer y rehacer 20 pasos. La papelera borra todo con 3 segundos para restaurar.",
+    "clean": "La descarga incluye una hoja en blanco.",
+    "discard": "Borrar",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "saveWarning": "No se pudieron guardar los cambios. Haz una captura antes de salir.",
+    "tools": "Herramientas de dibujo",
+    "penBlue": "Bolígrafo azul",
+    "penBlack": "Bolígrafo negro",
+    "penRed": "Bolígrafo rojo",
+    "eraserTool": "Borrador (mantén pulsado para el ancho)",
+    "zoomFit": "Ajustar todo el dibujo o volver al 100%"
+  },
+  "pt": {
+    "appTitle": "Rascunho",
+    "guide": "Desenhe traços limpos com caneta azul, preta ou vermelha (1,0 mm fixo na tela).",
+    "autoSave": "O navegador salva o rascunho automaticamente para continuar depois.",
+    "zoomTitle": "Zoom e movimentação",
+    "zoomGuide": "Use dois dedos para dar zoom e mover a folha expansível. Toque na porcentagem para enquadrar tudo ou voltar a 100%.",
+    "eraser": "Borracha",
+    "eraserWidth": "Largura da borracha",
+    "eraseGuide": "Toque na borracha abaixo para apagar; segure para alternar rapidamente entre 2 e 30 mm.",
+    "backupStart": "Para guardar uma cópia, enquadre o desenho e use a ",
+    "screenshot": "captura de tela",
+    "backupEnd": " do dispositivo.",
+    "clearGuide": "As setas no topo permitem desfazer e refazer 20 passos. A lixeira limpa na hora com 3 segundos para restaurar.",
+    "clean": "O arquivo contém uma folha em branco.",
+    "discard": "Apagar",
+    "undo": "Desfazer",
+    "redo": "Refazer",
+    "saveWarning": "Não foi possível salvar. Faça uma captura de tela antes de sair.",
+    "tools": "Ferramentas de desenho",
+    "penBlue": "Caneta azul",
+    "penBlack": "Caneta preta",
+    "penRed": "Caneta vermelha",
+    "eraserTool": "Borracha (segure para mudar a largura)",
+    "zoomFit": "Enquadrar todo o desenho ou voltar a 100%"
+  },
+  "fr": {
+    "appTitle": "Brouillon",
+    "guide": "Dessinez au trait avec un stylo bleu, noir ou rouge (1,0 mm fixe à l’écran).",
+    "autoSave": "Ce navigateur enregistre automatiquement votre brouillon.",
+    "zoomTitle": "Zoom et déplacement",
+    "zoomGuide": "Pincez et glissez à deux doigts pour zoomer et étendre la feuille. Touchez le pourcentage pour tout afficher ou revenir à 100 %.",
+    "eraser": "Gomme",
+    "eraserWidth": "Largeur de la gomme",
+    "eraseGuide": "Touchez la gomme en bas pour effacer ; maintenez appuyé pour choisir de 2 à 30 mm.",
+    "backupStart": "Pour conserver une copie, ajustez la vue et utilisez la ",
+    "screenshot": "capture d’écran",
+    "backupEnd": " de votre appareil.",
+    "clearGuide": "Les flèches en haut annulent et rétablissent jusqu’à 20 étapes. La corbeille efface tout avec 3 secondes pour restaurer.",
+    "clean": "Le fichier contient une feuille vierge.",
+    "discard": "Effacer",
+    "undo": "Annuler",
+    "redo": "Rétablir",
+    "saveWarning": "Modifications non enregistrées. Faites une capture d’écran avant de quitter.",
+    "tools": "Outils de dessin",
+    "penBlue": "Stylo bleu",
+    "penBlack": "Stylo noir",
+    "penRed": "Stylo rouge",
+    "eraserTool": "Gomme (appui long pour la largeur)",
+    "zoomFit": "Afficher tout le dessin ou revenir à 100 %"
+  },
+  "de": {
+    "appTitle": "Schmierpapier",
+    "guide": "Zeichne klare Linien mit blauem, schwarzem oder rotem Stift (fest 1,0 mm auf dem Bildschirm).",
+    "autoSave": "Dieser Browser speichert dein Blatt automatisch zum Weiterzeichnen.",
+    "zoomTitle": "Zoomen & Verschieben",
+    "zoomGuide": "Mit zwei Fingern zoomen und verschieben. Tippe auf die Prozentzahl, um alles anzuzeigen oder zu 100 % zurückzukehren.",
+    "eraser": "Radierer",
+    "eraserWidth": "Breite des Radierers",
+    "eraseGuide": "Unten auf den Radierer tippen; gedrückt halten für schnelle Auswahl von 2–30 mm.",
+    "backupStart": "Zum Sichern alles einpassen und die ",
+    "screenshot": "Screenshot",
+    "backupEnd": "-Funktion des Geräts nutzen.",
+    "clearGuide": "Oben links bis zu 20 Schritte rückgängig machen oder wiederholen. Papierkorb löscht sofort mit 3 Sekunden Wiederherstellung.",
+    "clean": "Der Download enthält ein leeres Blatt.",
+    "discard": "Löschen",
+    "undo": "Rückgängig",
+    "redo": "Wiederholen",
+    "saveWarning": "Änderungen konnten nicht gespeichert werden. Mache vor dem Schließen einen Screenshot.",
+    "tools": "Zeichenwerkzeuge",
+    "penBlue": "Blauer Stift",
+    "penBlack": "Schwarzer Stift",
+    "penRed": "Roter Stift",
+    "eraserTool": "Radierer (gedrückt halten für Breite)",
+    "zoomFit": "Alles anzeigen oder zurück zu 100 %"
+  },
+  "it": {
+    "appTitle": "Foglio di brutta",
+    "guide": "Disegna linee pulite con penna blu, nera o rossa (1,0 mm fisso sullo schermo).",
+    "autoSave": "Il browser salva automaticamente il foglio per continuare in seguito.",
+    "zoomTitle": "Zoom e spostamento",
+    "zoomGuide": "Usa due dita per fare zoom e spostarti sul foglio espandibile. Tocca la percentuale per adattare tutto o tornare al 100%.",
+    "eraser": "Gomma",
+    "eraserWidth": "Larghezza della gomma",
+    "eraseGuide": "Tocca la gomma in basso per cancellare; tieni premuto per scegliere 2–30 mm.",
+    "backupStart": "Per salvare una copia, adatta il disegno e usa lo ",
+    "screenshot": "screenshot",
+    "backupEnd": " del dispositivo.",
+    "clearGuide": "Le frecce in alto offrono 20 passi di annulla e ripeti. Il cestino pulisce subito con 3 secondi per ripristinare.",
+    "clean": "Il file contiene un foglio vuoto.",
+    "discard": "Elimina",
+    "undo": "Annulla",
+    "redo": "Ripeti",
+    "saveWarning": "Impossibile salvare le modifiche. Fai uno screenshot prima di uscire.",
+    "tools": "Strumenti di disegno",
+    "penBlue": "Penna blu",
+    "penBlack": "Penna nera",
+    "penRed": "Penna rossa",
+    "eraserTool": "Gomma (tieni premuto per la larghezza)",
+    "zoomFit": "Adatta tutto il disegno o torna al 100%"
+  },
+  "ru": {
+    "appTitle": "Черновик",
+    "guide": "Рисуйте чёткие линии синей, чёрной или красной ручкой (фиксированная ширина 1,0 мм на экране).",
+    "autoSave": "Черновик автоматически сохраняется в этом браузере.",
+    "zoomTitle": "Масштаб и перемещение",
+    "zoomGuide": "Двумя пальцами масштабируйте и двигайте лист. Нажмите на проценты, чтобы показать весь рисунок или вернуть 100%.",
+    "eraser": "Ластик",
+    "eraserWidth": "Ширина ластика",
+    "eraseGuide": "Нажмите ластик внизу для стирания; удерживайте, чтобы быстро выбрать 2–30 мм.",
+    "backupStart": "Чтобы сохранить копию, покажите весь рисунок и сделайте ",
+    "screenshot": "снимок экрана",
+    "backupEnd": ".",
+    "clearGuide": "Стрелки слева вверху отменяют и повторяют до 20 шагов. Корзина очищает лист с возможностью вернуть его за 3 секунды.",
+    "clean": "Файл содержит чистый лист.",
+    "discard": "Очистить",
+    "undo": "Отменить",
+    "redo": "Повторить",
+    "saveWarning": "Не удалось сохранить изменения. Сделайте снимок экрана перед выходом.",
+    "tools": "Инструменты рисования",
+    "penBlue": "Синяя ручка",
+    "penBlack": "Чёрная ручка",
+    "penRed": "Красная ручка",
+    "eraserTool": "Ластик (удерживайте для ширины)",
+    "zoomFit": "Показать весь рисунок или вернуть 100%"
+  },
+  "tr": {
+    "appTitle": "Karalama Kâğıdı",
+    "guide": "Mavi, siyah veya kırmızı kalemle (ekranda sabit 1,0 mm) sade çizgiler çizin.",
+    "autoSave": "Tarayıcı çiziminizi otomatik olarak kaydeder.",
+    "zoomTitle": "Yakınlaştırma ve kaydırma",
+    "zoomGuide": "İki parmakla yakınlaştırıp kaydırın. Tüm çizimi sığdırmak veya %100’e dönmek için yüzdeye dokunun.",
+    "eraser": "Silgi",
+    "eraserWidth": "Silgi genişliği",
+    "eraseGuide": "Alttaki silgiye dokunarak silin; 2–30 mm arasında hızla seçmek için basılı tutun.",
+    "backupStart": "Kopya saklamak için tüm çizimi sığdırın ve cihazın ",
+    "screenshot": "ekran görüntüsü",
+    "backupEnd": " özelliğini kullanın.",
+    "clearGuide": "Üst soldaki oklar 20 adım geri alma ve yineleme sunar. Çöp kutusu anında temizler ve 3 saniye geri alma süresi verir.",
+    "clean": "İndirilen dosya boş bir kâğıt içerir.",
+    "discard": "Temizle",
+    "undo": "Geri al",
+    "redo": "Yinele",
+    "saveWarning": "Değişiklikler kaydedilemedi. Çıkmadan önce ekran görüntüsü alın.",
+    "tools": "Çizim araçları",
+    "penBlue": "Mavi kalem",
+    "penBlack": "Siyah kalem",
+    "penRed": "Kırmızı kalem",
+    "eraserTool": "Silgi (genişlik için basılı tutun)",
+    "zoomFit": "Tüm çizimi sığdır veya %100’e dön"
+  },
+  "ar": {
+    "appTitle": "ورقة مسودة",
+    "guide": "ارسم خطوطًا نقية بالقلم الأزرق أو الأسود أو الأحمر (عرض ثابت 1.0 مم على الشاشة).",
+    "autoSave": "يحفظ المتصفح المسودة تلقائيًا لتكمل الرسم لاحقًا.",
+    "zoomTitle": "التكبير والتحريك",
+    "zoomGuide": "كبّر وحرّك الورقة بإصبعين. اضغط على النسبة لعرض الرسم كاملاً أو العودة إلى 100%.",
+    "eraser": "ممحاة",
+    "eraserWidth": "عرض الممحاة",
+    "eraseGuide": "اضغط على الممحاة بالأسفل للمسح، واضغط مطولاً لاختيار العرض من 2 إلى 30 مم.",
+    "backupStart": "لحفظ نسخة، اعرض الرسم كاملاً واستخدم ميزة ",
+    "screenshot": "لقطة الشاشة",
+    "backupEnd": " في جهازك.",
+    "clearGuide": "توفر الأسهم العلوية التراجع والإعادة حتى 20 خطوة. سلة المهملات تمسح فورًا مع 3 ثوانٍ للاستعادة.",
+    "clean": "الملف المنزّل يحتوي على ورقة فارغة.",
+    "discard": "مسح",
+    "undo": "تراجع",
+    "redo": "إعادة",
+    "saveWarning": "تعذر حفظ التغييرات. التقط لقطة شاشة قبل المغادرة.",
+    "tools": "أدوات الرسم",
+    "penBlue": "قلم أزرق",
+    "penBlack": "قلم أسود",
+    "penRed": "قلم أحمر",
+    "eraserTool": "ممحاة (اضغط مطولاً للعرض)",
+    "zoomFit": "عرض الرسم كاملاً أو العودة إلى 100%"
+  },
+  "hi": {
+    "appTitle": "रफ़ पेपर",
+    "guide": "नीले, काले या लाल पेन (स्क्रीन पर 1.0 mm) से साफ़ रेखाचित्र बनाएँ।",
+    "autoSave": "यह ब्राउज़र आपका रफ़ पेपर अपने आप सहेजता है।",
+    "zoomTitle": "ज़ूम और पैन",
+    "zoomGuide": "दो उंगलियों से ज़ूम और पैन करें। पूरा चित्र देखने या 100% पर लौटने के लिए प्रतिशत पर टैप करें।",
+    "eraser": "इरेज़र",
+    "eraserWidth": "इरेज़र की चौड़ाई",
+    "eraseGuide": "मिटाने के लिए नीचे इरेज़र टैप करें; 2–30 mm जल्दी चुनने के लिए दबाए रखें।",
+    "backupStart": "कॉपी रखने के लिए पूरा चित्र फ़िट करें और डिवाइस का ",
+    "screenshot": "स्क्रीनशॉट",
+    "backupEnd": " लें।",
+    "clearGuide": "ऊपर बाएँ तीर से 20 चरणों तक अनडू/रीडू करें। कूड़ेदान तुरंत साफ़ करता है और 3 सेकंड में वापस लाया जा सकता है।",
+    "clean": "डाउनलोड में खाली शीट होती है।",
+    "discard": "साफ़ करें",
+    "undo": "अनडू",
+    "redo": "फिर से करें",
+    "saveWarning": "बदलाव सहेजे नहीं जा सके। जाने से पहले स्क्रीनशॉट लें।",
+    "tools": "ड्राइंग टूल",
+    "penBlue": "नीला पेन",
+    "penBlack": "काला पेन",
+    "penRed": "लाल पेन",
+    "eraserTool": "इरेज़र (चौड़ाई के लिए दबाए रखें)",
+    "zoomFit": "पूरा चित्र फ़िट करें या 100% पर लौटें"
+  },
+  "bn": {
+    "appTitle": "রাফ কাগজ",
+    "guide": "নীল, কালো বা লাল কলমে (স্ক্রিনে স্থির 1.0 mm) পরিষ্কার রেখাচিত্র আঁকুন।",
+    "autoSave": "এই ব্রাউজার আপনার রাফ কাগজ স্বয়ংক্রিয়ভাবে সংরক্ষণ করে।",
+    "zoomTitle": "জুম ও সরানো",
+    "zoomGuide": "দুই আঙুলে জুম ও সরিয়ে বড় ছবি আঁকুন। পুরো ছবি দেখতে বা 100%-এ ফিরতে শতাংশে ট্যাপ করুন।",
+    "eraser": "রাবার",
+    "eraserWidth": "রাবারের প্রস্থ",
+    "eraseGuide": "মুছতে নিচের রাবারে ট্যাপ করুন; 2–30 mm দ্রুত বাছতে চেপে ধরুন।",
+    "backupStart": "কপি রাখতে পুরো ছবি ফিট করে ডিভাইসের ",
+    "screenshot": "স্ক্রিনশট",
+    "backupEnd": " নিন।",
+    "clearGuide": "উপরের বাম তীর দিয়ে ২০ ধাপ পর্যন্ত আনডু/রিডু করা যায়। ডাস্টবিন চাপলে সঙ্গে সঙ্গে মুছে যাবে, ৩ সেকেন্ডের মধ্যে ফেরানো যাবে।",
+    "clean": "ডাউনলোডে খালি পাতা পাবেন।",
+    "discard": "মুছুন",
+    "undo": "আনডু",
+    "redo": "পুনরায় করুন",
+    "saveWarning": "পরিবর্তন সংরক্ষণ করা যায়নি। বের হওয়ার আগে স্ক্রিনশট নিন।",
+    "tools": "আঁকার টুল",
+    "penBlue": "নীল কলম",
+    "penBlack": "কালো কলম",
+    "penRed": "লাল কলম",
+    "eraserTool": "রাবার (প্রস্থের জন্য চেপে ধরুন)",
+    "zoomFit": "পুরো ছবি দেখুন বা 100%-এ ফিরুন"
+  },
+  "id": {
+    "appTitle": "Kertas Coretan",
+    "guide": "Gambar garis bersih dengan pena biru, hitam, atau merah (1,0 mm tetap di layar).",
+    "autoSave": "Browser ini menyimpan coretan secara otomatis agar bisa dilanjutkan.",
+    "zoomTitle": "Zoom & geser",
+    "zoomGuide": "Cubit dan geser dengan dua jari untuk memperbesar dan memperluas kertas. Ketuk persentase untuk melihat semua atau kembali ke 100%.",
+    "eraser": "Penghapus",
+    "eraserWidth": "Lebar penghapus",
+    "eraseGuide": "Ketuk penghapus di bawah untuk menghapus; tahan untuk memilih cepat 2–30 mm.",
+    "backupStart": "Untuk menyimpan salinan, tampilkan seluruh gambar lalu gunakan ",
+    "screenshot": "tangkapan layar",
+    "backupEnd": " perangkat.",
+    "clearGuide": "Panah kiri atas mendukung urungkan dan ulangi 20 langkah. Tempat sampah langsung menghapus dengan 3 detik untuk memulihkan.",
+    "clean": "Unduhan berisi lembar kosong.",
+    "discard": "Hapus",
+    "undo": "Urungkan",
+    "redo": "Ulangi",
+    "saveWarning": "Perubahan tidak tersimpan. Ambil tangkapan layar sebelum keluar.",
+    "tools": "Alat gambar",
+    "penBlue": "Pena biru",
+    "penBlack": "Pena hitam",
+    "penRed": "Pena merah",
+    "eraserTool": "Penghapus (tahan untuk lebar)",
+    "zoomFit": "Tampilkan seluruh gambar atau kembali ke 100%"
+  },
+  "vi": {
+    "appTitle": "Giấy nháp",
+    "guide": "Vẽ nét rõ ràng bằng bút xanh, đen hoặc đỏ (cố định 1,0 mm trên màn hình).",
+    "autoSave": "Trình duyệt tự động lưu tờ giấy nháp để bạn vẽ tiếp sau.",
+    "zoomTitle": "Thu phóng & di chuyển",
+    "zoomGuide": "Thu phóng và kéo bằng hai ngón tay để mở rộng trang giấy. Chạm vào phần trăm để xem toàn bộ hoặc trở về 100%.",
+    "eraser": "Tẩy",
+    "eraserWidth": "Độ rộng của tẩy",
+    "eraseGuide": "Chạm vào tẩy ở dưới để xóa; nhấn giữ để chọn nhanh 2–30 mm.",
+    "backupStart": "Để lưu bản sao, thu gọn toàn bộ hình rồi dùng tính năng ",
+    "screenshot": "chụp màn hình",
+    "backupEnd": " của thiết bị.",
+    "clearGuide": "Mũi tên góc trên trái hỗ trợ hoàn tác và làm lại 20 bước. Thùng rác xóa ngay và có 3 giây để khôi phục.",
+    "clean": "Tệp tải về là một tờ giấy trắng.",
+    "discard": "Xóa",
+    "undo": "Hoàn tác",
+    "redo": "Làm lại",
+    "saveWarning": "Không lưu được thay đổi. Hãy chụp màn hình trước khi thoát.",
+    "tools": "Công cụ vẽ",
+    "penBlue": "Bút xanh",
+    "penBlack": "Bút đen",
+    "penRed": "Bút đỏ",
+    "eraserTool": "Tẩy (nhấn giữ để đổi độ rộng)",
+    "zoomFit": "Xem toàn bộ hình hoặc trở về 100%"
+  },
+  "th": {
+    "appTitle": "กระดาษทด",
+    "guide": "วาดลายเส้นด้วยปากกาสีน้ำเงิน ดำ หรือแดง (ความหนาคงที่ 1.0 มม. บนหน้าจอ)",
+    "autoSave": "เบราว์เซอร์จะบันทึกกระดาษทดให้อัตโนมัติเพื่อกลับมาวาดต่อได้",
+    "zoomTitle": "ย่อขยายและเลื่อน",
+    "zoomGuide": "ใช้สองนิ้วย่อขยายและเลื่อนกระดาษได้ไม่จำกัด แตะเปอร์เซ็นต์เพื่อดูภาพทั้งหมดหรือกลับเป็น 100%",
+    "eraser": "ยางลบ",
+    "eraserWidth": "ความกว้างยางลบ",
+    "eraseGuide": "แตะยางลบด้านล่างเพื่อลบ กดค้างเพื่อเลือกขนาด 2–30 มม. ได้ทันที",
+    "backupStart": "หากต้องการเก็บสำเนา ให้กดดูภาพทั้งหมดแล้วใช้ฟังก์ชัน",
+    "screenshot": "จับภาพหน้าจอ",
+    "backupEnd": "ของอุปกรณ์",
+    "clearGuide": "ลูกศรมุมซ้ายบนรองรับการเลิกทำและทำซ้ำ 20 ขั้น ถังขยะล้างทันทีและกู้คืนทั้งหน้าได้ภายใน 3 วินาที",
+    "clean": "ไฟล์ที่ดาวน์โหลดเป็นกระดาษเปล่า",
+    "discard": "ล้าง",
+    "undo": "เลิกทำ",
+    "redo": "ทำซ้ำ",
+    "saveWarning": "บันทึกการเปลี่ยนแปลงไม่ได้ โปรดถ่ายภาพหน้าจอก่อนออก",
+    "tools": "เครื่องมือวาด",
+    "penBlue": "ปากกาสีน้ำเงิน",
+    "penBlack": "ปากกาสีดำ",
+    "penRed": "ปากกาสีแดง",
+    "eraserTool": "ยางลบ (กดค้างเพื่อปรับความกว้าง)",
+    "zoomFit": "ดูภาพทั้งหมดหรือกลับเป็น 100%"
+  }
+})) Object.assign(messages[code], labels);
+
+for (const t of Object.values(messages)) {
+  t.paperGuide = [t.guide, t.autoSave, t.zoomTitle, t.zoomGuide, t.eraser, t.eraseGuide,
+    t.backupStart + t.screenshot + t.backupEnd, t.clearGuide].join(' ');
+}
 </script>
 <script>
 'use strict';
 
-const el = id => document.getElementById(id);
-const storageKey = 'scratch-paper.language';
-const language = el('language');
-const dialog = document.querySelector('dialog');
-const toast = el('toast');
-let toastTimer = 0;
-function showToast(message, durationMs = 1800) {
-  if (!toast) return;
-  clearTimeout(toastTimer);
-  toast.textContent = String(message ?? '');
-  if (typeof toast.showPopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    try { toast.showPopover(); } catch {}
-  }
-  toast.classList.add('show');
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show');
-    if (typeof toast.hidePopover === 'function') {
-      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    }
-  }, durationMs);
-}
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
-language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
+const INK = '#183fa7';
+const PEN_COLORS = { blue: INK, black: '#1f2421', red: '#b82e24' };
+const COLOR_CODE = { blue: 0, black: -1, red: -2 };
+const CODE_COLOR = { 0: INK, '-1': '#1f2421', '-2': '#b82e24' };
+const MM = 96 / 25.4;
 
-function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
-  const t = messages[code];
-  document.documentElement.lang = code;
-  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
-  language.options[0].textContent = t.auto;
-  language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
-  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
-  const moreApps = el('moreApps');
-  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
-  const fb = el('feedback');
-  if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : '';
-    const params = new URLSearchParams({ app: 'scratch-paper', v: ver, lang: code });
-    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+function drawSample(ctx, last, p) {
+  ctx.beginPath();
+  if (!last) {
+    ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, 2 * Math.PI);
+    ctx.fill();
+    return;
   }
+  ctx.moveTo(last.endX, last.endY);
+  if (p) ctx.quadraticCurveTo(last.x, last.y, p.endX, p.endY);
+  else ctx.lineTo(last.x, last.y);
+  ctx.stroke();
 }
-language.onchange = () => {
-  choice = matchLanguage(language.value);
-  try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
-  } catch {}
-  if (location.protocol !== 'file:') {
-    const url = new URL(location.href);
-    url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
+
+const UNDO_MS = 3000;
+const MAX_UNDO = 20;
+const TAP_RADIUS = 12;
+const DEFAULT_ERASER = 5;
+const MAX_ERASER = 30;
+const ERASER_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30];
+const MIN_ZOOM = 0.1;
+const MAX_ZOOM = 8;
+const LONG_PRESS_MS = 400;
+const PEN_START = 12;
+const EDGE = 32;
+const EDGE_BOTTOM = 44, EDGE_TOP = 24, EDGE_SIDE = 16;
+const EDGE_START_MS = 180;
+const HOLD_MS = 350;
+const REST_RADIUS = 24;
+const SWIPE_SPEED = 0.15;
+
+function distance(a, b) {
+  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+}
+
+function clamp(v, lo, hi) {
+  return Math.min(hi, Math.max(lo, v));
+}
+
+function pointAt(x, y, last, lineWidth) {
+  const dx = last ? last.x - x : 0;
+  const dy = last ? last.y - y : 0;
+  const fraction = last ? Math.min(0.5, lineWidth / Math.hypot(dx, dy)) : 0;
+  return { x, y, endX: x + dx * fraction, endY: y + dy * fraction };
+}
+
+function encodeStroke(stroke) {
+  if (!stroke.encoded) {
+    const values = [stroke.eraseMM, stroke.lineWidth];
+    for (const { x, y } of stroke.points) values.push(x, y);
+    stroke.encoded = JSON.stringify(values);
   }
-  translate();
-};
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-const shareBtn = el('share');
-if (shareBtn) {
-  // For result/interactive apps, move #share to the main page and include a readable summary (R053/R102).
-  shareBtn.onclick = async () => {
-    const code = choice || detectLanguage(navigator.languages, navigator.language);
-    const t = messages[code];
-    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
-    const title = document.title;
-    const summary = url ? `${title} — ${url}` : title;
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share(url ? { title, text: title, url } : { title, text: title });
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
+  return stroke.encoded;
+}
+
+function decodeSheet(raw) {
+  let data;
+  try { data = JSON.parse(raw); } catch { throw Error('Invalid sheet'); }
+  if (!Array.isArray(data)) throw Error('Invalid sheet');
+  const [right, bottom, ...rows] = data;
+  if (![right, bottom].every(n => Number.isFinite(n) && n >= 0)) throw Error('Invalid bounds');
+  const strokes = rows.map(row => {
+    if (!Array.isArray(row) || row.length < 4 || row.length % 2 || !row.every(Number.isFinite)) {
+      throw Error('Invalid points');
+    }
+    const [eraseMM, lineWidth] = row;
+    if (!Number.isInteger(eraseMM) || eraseMM < -2 || eraseMM > MAX_ERASER || lineWidth <= 0) {
+      throw Error('Invalid tool');
+    }
+    const points = [];
+    for (let i = 2; i < row.length; i += 2) {
+      points.push(pointAt(row[i], row[i + 1], points.at(-1), lineWidth));
+    }
+    return { points, eraseMM, lineWidth, encoded: JSON.stringify(row) };
+  });
+  return { right, bottom, strokes };
+}
+
+function setupPaper(canvas, update = () => {}, width = () => DEFAULT_ERASER, store = null, opts = {}) {
+  const ctx = canvas.getContext('2d');
+  let strokes = [];
+  let active = null;
+  const touches = new Map();
+  let multi = false;
+  let pinch = null;
+  let dragPan = null;
+  let spaceHeld = false;
+  let scale = 1;
+  let panX = 0, panY = 0;
+  let overview = false;
+  let right = 0, bottom = 0;
+  let discarded = null;
+  let undoSteps = 0;
+  let redoStack = [];
+  let timeout;
+  let lastSaved = null;
+  let unsaved = false;
+
+  function canUndo() {
+    return Boolean(discarded) || (undoSteps > 0 && strokes.length > 0);
+  }
+
+  function canRedo() {
+    return redoStack.length > 0;
+  }
+
+  function syncButtons() {
+    update(strokes.length > 0, canUndo(), canRedo());
+  }
+
+  function notifyView() {
+    opts.onView?.(scale, overview, panX, panY);
+  }
+
+  function contentBounds() {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    const inkStrokes = strokes.filter(s => s.eraseMM <= 0);
+    const list = inkStrokes.length ? inkStrokes : strokes;
+    for (const s of list) {
+      for (const p of s.points) {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
       }
     }
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      try {
-        await navigator.clipboard.writeText(summary);
-        showToast(t.shareCopied);
-        return;
-      } catch {}
+    return Number.isFinite(minX) ? { minX, minY, maxX, maxY } : null;
+  }
+
+  function recalcBounds() {
+    right = 0;
+    bottom = 0;
+    for (const s of strokes) {
+      if (s.eraseMM > 0) continue;
+      for (const p of s.points) {
+        if (p.x > right) right = p.x;
+        if (p.y > bottom) bottom = p.y;
+      }
     }
+  }
+
+  function setTool(eraseMM, lineWidth) {
+    if (eraseMM > 0) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineWidth = lineWidth;
+    } else {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = ctx.fillStyle = CODE_COLOR[eraseMM] || INK;
+      ctx.lineWidth = lineWidth;
+    }
+  }
+
+  function save() {
+    if (!store) return;
     try {
-      const area = document.createElement('textarea');
-      area.value = summary;
-      area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
-      document.body.append(area);
-      area.select();
-      const ok = document.execCommand('copy');
-      area.remove();
-      showToast(ok ? t.shareCopied : t.shareFailed);
+      const r = Math.max(0, right), b = Math.max(0, bottom);
+      const raw = strokes.length ? '[' + [r, b, ...strokes.map(encodeStroke)].join(',') + ']' : null;
+      store.write(raw);
+      lastSaved = raw;
+      unsaved = false;
     } catch {
-      showToast(t.shareFailed);
+      unsaved = true;
+    }
+    store.warn(unsaved);
+  }
+
+  function restore() {
+    checkExpiry();
+    if (!store || active !== null || touches.size || dragPan || unsaved) return;
+    try {
+      const raw = store.read();
+      if (raw === lastSaved) return;
+      const sheet = raw === null ? { right: 0, bottom: 0, strokes: [] } : decodeSheet(raw);
+      forget();
+      ({ strokes, right, bottom } = sheet);
+      undoSteps = 0;
+      redoStack = [];
+      lastSaved = raw;
+      resize();
+      syncButtons();
+      store.warn(false);
+    } catch {
+      store.warn(true);
+    }
+  }
+
+  function forget() {
+    clearTimeout(timeout);
+    discarded = null;
+  }
+
+  function expire() {
+    if (!discarded) return;
+    forget();
+    syncButtons();
+  }
+
+  function checkExpiry() {
+    if (discarded && Date.now() >= discarded.until) expire();
+  }
+
+  function finish() {
+    if (active === null) return;
+    const { points } = strokes.at(-1);
+    if (points.length > 1) drawSample(ctx, points.at(-1), null);
+    active = null;
+    undoSteps = Math.min(MAX_UNDO, undoSteps + 1);
+    save();
+    syncButtons();
+  }
+
+  function resetPointers() {
+    finish();
+    touches.clear();
+    multi = false;
+    pinch = null;
+    if (dragPan) {
+      dragPan = null;
+      canvas.classList?.remove('panning-active');
+    }
+  }
+
+  function render() {
+    const { width: cssW, height: cssH } = canvas.getBoundingClientRect();
+    if (!cssW || !cssH || !canvas.width || !canvas.height) return;
+    const densityX = canvas.width / cssW;
+    const densityY = canvas.height / cssH;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const sx = densityX * scale;
+    const sy = densityY * scale;
+    ctx.setTransform(sx, 0, 0, sy, densityX * panX, densityY * panY);
+    ctx.lineWidth = MM / scale;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = ctx.fillStyle = INK;
+    const minInkWorld = 1 / sx; // Floor at 1 device pixel when zoomed out.
+    for (const { points, eraseMM, lineWidth } of strokes) {
+      const w = eraseMM > 0 ? lineWidth : Math.max(lineWidth, minInkWorld);
+      setTool(eraseMM, w);
+      for (let i = 0; i < points.length; i++) drawSample(ctx, points[i - 1], points[i]);
+      if (points.length > 1) drawSample(ctx, points.at(-1), null);
+    }
+    notifyView();
+  }
+
+  function resize() {
+    const { width: cssW, height: cssH } = canvas.getBoundingClientRect();
+    if (!cssW || !cssH) return;
+    resetPointers();
+    const density = Math.min(window.devicePixelRatio || 1, Math.sqrt(12000000 / (cssW * cssH)));
+    canvas.width = Math.round(cssW * density);
+    canvas.height = Math.round(cssH * density);
+    render();
+  }
+
+  function sample(event) {
+    const rect = canvas.getBoundingClientRect();
+    const stroke = strokes.at(-1);
+    const { points } = stroke;
+    const append = e => {
+      const x = (e.clientX - rect.left - panX) / scale;
+      const y = (e.clientY - rect.top - panY) / scale;
+      if (discarded && points.length &&
+          Math.hypot(x - points[0].x, y - points[0].y) * scale >= TAP_RADIUS) expire();
+      const last = points.at(-1);
+      if (last && x === last.x && y === last.y) return;
+      const p = pointAt(x, y, last, ctx.lineWidth);
+      drawSample(ctx, last, p);
+      points.push(p);
+      if (stroke.eraseMM > 0) return;
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    };
+    for (const e of event.getCoalescedEvents?.() || []) append(e);
+    append(event);
+  }
+
+  function begin(event) {
+    const tool = opts.getTool ? opts.getTool() : 'blue';
+    const isEraser = tool === 'eraser';
+    if (isEraser && !strokes.length) return;
+    const eraseMM = isEraser ? width() : (COLOR_CODE[tool] ?? 0);
+    opts.onDrawStart?.();
+    active = event.pointerId;
+    checkExpiry();
+    redoStack = [];
+    if (strokes.length) expire();
+    else update(true, !!discarded, false);
+    const strokeWidth = (eraseMM > 0 ? eraseMM : 1) * MM / scale;
+    setTool(eraseMM, strokeWidth);
+    strokes.push({ points: [], eraseMM, lineWidth: strokeWidth });
+    sample({ clientX: event.clientX, clientY: event.clientY });
+  }
+
+  function contact(event) {
+    const { left, top, width: w, height: h } = canvas.getBoundingClientRect();
+    const x = event.clientX - left, y = event.clientY - top;
+    const edge = Math.min(x, w - x, y, h - y) < EDGE;
+    const down = Date.now();
+    const side = x < EDGE_SIDE ? 1 : w - x < EDGE_SIDE ? -1 : 0;
+    const topEdge = y < EDGE_TOP, bottomEdge = h - y < EDGE_BOTTOM;
+    const rim = side || topEdge || bottomEdge
+      ? { side, top: topEdge, bottom: bottomEdge, last: event, length: 0, swiping: false } : null;
+    return { start: event, last: event, pending: [], edge, down, rim };
+  }
+
+  function startPinch() {
+    const [a, b] = [...touches.values()];
+    const rect = canvas.getBoundingClientRect();
+    const ax = a.last.clientX - rect.left, ay = a.last.clientY - rect.top;
+    const bx = b.last.clientX - rect.left, by = b.last.clientY - rect.top;
+    const midX = (ax + bx) / 2, midY = (ay + by) / 2;
+    const dist = Math.max(Math.hypot(bx - ax, by - ay), 1);
+    pinch = { dist, scale, wx: (midX - panX) / scale, wy: (midY - panY) / scale };
+  }
+
+  function updatePinch() {
+    if (!pinch || touches.size < 2) return;
+    const [a, b] = [...touches.values()];
+    const rect = canvas.getBoundingClientRect();
+    const ax = a.last.clientX - rect.left, ay = a.last.clientY - rect.top;
+    const bx = b.last.clientX - rect.left, by = b.last.clientY - rect.top;
+    const midX = (ax + bx) / 2, midY = (ay + by) / 2;
+    const dist = Math.max(Math.hypot(bx - ax, by - ay), 1);
+    scale = clamp(pinch.scale * (dist / pinch.dist), MIN_ZOOM, MAX_ZOOM);
+    panX = midX - pinch.wx * scale;
+    panY = midY - pinch.wy * scale;
+    overview = false;
+    render();
+  }
+
+  function edgeSwipe(touch, event, held, ending) {
+    const { rim, start } = touch;
+    if (!rim) return false;
+    const check = point => {
+      if (!touch.rim) return;
+      const dx = point.clientX - start.clientX, dy = point.clientY - start.clientY;
+      const travel = Math.hypot(dx, dy);
+      const step = distance(point, rim.last);
+      if (step >= 3) {
+        rim.length += step;
+        rim.last = point;
+      }
+      if (!rim.swiping && travel >= PEN_START) {
+        const inward = rim.bottom && dy <= Math.abs(dx) * 0.5 ||
+          rim.top && dy >= Math.abs(dx) ||
+          rim.side && rim.side * dx >= Math.abs(dy);
+        const elapsed = Number.isFinite(point.timeStamp - start.timeStamp)
+          ? point.timeStamp - start.timeStamp : held;
+        const late = elapsed > EDGE_START_MS;
+        if (rim.bottom && inward && late && !rim.jump && travel >= REST_RADIUS * 2) {
+          rim.jump = { point, elapsed };
+          return;
+        }
+        if (rim.jump && distance(point, rim.jump.point) < PEN_START) return;
+        const fastFollow = rim.jump && elapsed - rim.jump.elapsed <= 100 &&
+          distance(point, rim.jump.point) >= (elapsed - rim.jump.elapsed) * 0.5;
+        if (!inward || (late && !fastFollow)) {
+          touch.rim = null;
+          return;
+        }
+        rim.swiping = true;
+      }
+      if (rim.length - travel > Math.max(12, travel * 0.15)) touch.rim = null;
+    };
+    for (const point of event.getCoalescedEvents?.() || []) check(point);
+    check(event);
+    if (!touch.rim) return false;
+    if (!rim.swiping) return !!rim.jump && !ending;
+    return rim.bottom || distance(event, start) >= REST_RADIUS || rim.length >= REST_RADIUS;
+  }
+
+  canvas.onpointerdown = event => {
+    const finger = event.pointerType === 'touch';
+    if (!finger && !touches.size && active === null &&
+        (event.button === 1 || event.button === 2 || (event.button === 0 && spaceHeld))) {
+      event.preventDefault();
+      opts.onDrawStart?.();
+      canvas.setPointerCapture(event.pointerId);
+      dragPan = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, panX, panY };
+      canvas.classList?.add('panning-active');
+      return;
+    }
+    if (event.button !== 0 || (!event.isPrimary && !touches.size) ||
+        (!finger && touches.size) || (active !== null && !touches.size) || dragPan) return;
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    if (!finger) return begin(event);
+
+    touches.set(event.pointerId, contact(event));
+    if (touches.size === 2) {
+      finish();
+      multi = true;
+      for (const touch of touches.values()) {
+        touch.start = touch.last;
+        touch.pending.length = 0;
+      }
+      opts.onDrawStart?.();
+      startPinch();
     }
   };
-}
-translate();
 
-// Replace this demo with the actual tool.
-let count = 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+  function move(event, ending = false) {
+    if (dragPan) {
+      if (event.pointerId === dragPan.pointerId) {
+        panX = dragPan.panX + (event.clientX - dragPan.startX);
+        panY = dragPan.panY + (event.clientY - dragPan.startY);
+        overview = false;
+        render();
+      }
+      return;
+    }
+    const touch = touches.get(event.pointerId);
+    if (touch) touch.last = event;
+    if (multi) {
+      if (!ending && touches.size >= 2) updatePinch();
+      return;
+    }
+    if (active !== null) {
+      if (active === event.pointerId) sample(event);
+      return;
+    }
+    if (!touch) return;
+    const { start, pending, edge, down } = touch;
+    const travel = distance(event, start);
+    const held = Date.now() - down;
+    if (edgeSwipe(touch, event, held, ending)) {
+      if (!ending) pending.push(event);
+      return;
+    }
+    const settling = edge || travel < held * SWIPE_SPEED;
+    if (travel < (settling ? REST_RADIUS : PEN_START)) {
+      if (!ending) {
+        pending.push(event);
+        return;
+      }
+      if (held >= HOLD_MS) return;
+    }
+    begin(start);
+    if (active !== null) {
+      for (const point of pending) sample(point);
+      pending.length = 0;
+      sample(event);
+    }
+  }
+
+  function lift(event) {
+    if (dragPan && event.pointerId === dragPan.pointerId) {
+      dragPan = null;
+      canvas.classList?.remove('panning-active');
+      return;
+    }
+    if (active === event.pointerId) finish();
+    if (!touches.has(event.pointerId)) return;
+    touches.delete(event.pointerId);
+    if (multi && touches.size < 2) pinch = null;
+    if (!touches.size) {
+      multi = false;
+      pinch = null;
+    }
+  }
+
+  canvas.onpointermove = event => move(event);
+  canvas.onpointerup = event => { move(event, true); lift(event); };
+  canvas.onpointercancel = canvas.onlostpointercapture = lift;
+  canvas.oncontextmenu = event => event.preventDefault();
+  canvas.addEventListener('wheel', event => {
+    event.preventDefault();
+    opts.onDrawStart?.();
+    const rect = canvas.getBoundingClientRect();
+    const sx = event.clientX - rect.left;
+    const sy = event.clientY - rect.top;
+    const wx = (sx - panX) / scale;
+    const wy = (sy - panY) / scale;
+    const factor = Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015));
+    scale = clamp(scale * factor, MIN_ZOOM, MAX_ZOOM);
+    panX = sx - wx * scale;
+    panY = sy - wy * scale;
+    overview = false;
+    render();
+  }, { passive: false });
+  for (const name of ['gesturestart', 'gesturechange']) {
+    canvas.addEventListener(name, event => event.preventDefault(), { passive: false });
+  }
+  window.addEventListener('keydown', event => {
+    if (event.code !== 'Space' || event.repeat) return;
+    const tag = event.target?.tagName;
+    if (tag === 'SELECT' || tag === 'BUTTON' || tag === 'A' || event.target?.closest?.('dialog')) return;
+    event.preventDefault();
+    spaceHeld = true;
+    canvas.classList?.add('panning');
+  });
+  window.addEventListener('keyup', event => {
+    if (event.code !== 'Space') return;
+    spaceHeld = false;
+    canvas.classList?.remove('panning');
+  });
+  window.addEventListener('blur', () => {
+    spaceHeld = false;
+    canvas.classList?.remove('panning');
+    resetPointers();
+  });
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+
+  function clear() {
+    if (!strokes.length) return;
+    checkExpiry();
+    finish();
+    if (!discarded) {
+      discarded = { strokes, right, bottom, until: Date.now() + UNDO_MS };
+      timeout = setTimeout(expire, UNDO_MS);
+    }
+    strokes = [];
+    undoSteps = 0;
+    redoStack = [];
+    right = bottom = 0;
+    scale = 1;
+    panX = panY = 0;
+    overview = false;
+    save();
+    resize();
+    syncButtons();
+  }
+
+  function undo() {
+    checkExpiry();
+    if (discarded) {
+      active = null;
+      ({ strokes, right, bottom } = discarded);
+      forget();
+      redoStack = [];
+      undoSteps = Math.min(MAX_UNDO, strokes.length);
+      save();
+      resize();
+      syncButtons();
+      return;
+    }
+    if (undoSteps <= 0 || !strokes.length || active !== null) return;
+    const popped = strokes.pop();
+    redoStack.push(popped);
+    if (redoStack.length > MAX_UNDO) redoStack.shift();
+    undoSteps--;
+    recalcBounds();
+    save();
+    render();
+    syncButtons();
+  }
+
+  function redo() {
+    checkExpiry();
+    if (!redoStack.length || active !== null) return;
+    if (discarded) expire();
+    const stroke = redoStack.pop();
+    strokes.push(stroke);
+    undoSteps = Math.min(MAX_UNDO, undoSteps + 1);
+    recalcBounds();
+    save();
+    render();
+    syncButtons();
+  }
+
+  function toggleFit() {
+    const { width: cssW, height: cssH } = canvas.getBoundingClientRect();
+    if (!cssW || !cssH) return;
+    const bounds = contentBounds();
+    if (overview || !bounds) {
+      scale = 1;
+      if (bounds) {
+        const cx = (bounds.minX + bounds.maxX) / 2;
+        const cy = (bounds.minY + bounds.maxY) / 2;
+        panX = cssW / 2 - cx;
+        panY = cssH / 2 - cy;
+      } else {
+        panX = panY = 0;
+      }
+      overview = false;
+    } else {
+      const padX = 24, padTop = 52, padBottom = 74;
+      const availW = Math.max(cssW - padX * 2, 40);
+      const availH = Math.max(cssH - padTop - padBottom, 40);
+      const bw = Math.max(bounds.maxX - bounds.minX, MM * 4);
+      const bh = Math.max(bounds.maxY - bounds.minY, MM * 4);
+      scale = clamp(Math.min(1, availW / bw, availH / bh), MIN_ZOOM, 1);
+      const cx = (bounds.minX + bounds.maxX) / 2;
+      const cy = (bounds.minY + bounds.maxY) / 2;
+      panX = cssW / 2 - cx * scale;
+      panY = padTop + availH / 2 - cy * scale;
+      overview = true;
+    }
+    render();
+  }
+
+  window.addEventListener('pagehide', resetPointers);
+  window.addEventListener('pageshow', restore);
+  window.addEventListener('focus', restore);
+  if (store) {
+    window.addEventListener('storage', event => {
+      if (event.key === store.key || event.key === null) restore();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) resetPointers();
+      else restore();
+    });
+    restore();
+  }
+  return { clear, undo, redo, toggleFit, getView: () => ({ scale, panX, panY, overview }) };
+}
+
+function onPress(button, action) {
+  button.onpointerup = event => {
+    if (event.pointerType === 'touch' && event.isPrimary && !button.disabled &&
+        button.contains(document.elementFromPoint(event.clientX, event.clientY))) action();
+  };
+  button.onclick = event => {
+    if (event.pointerType !== 'touch' && !button.disabled) action();
+  };
+}
+
+function start() {
+  const el = id => document.getElementById(id);
+  const trash = el('trash');
+  const undo = el('undo');
+  const redo = el('redo');
+  const eraserWidth = el('eraserWidth');
+  const toolDock = el('toolDock');
+  const eraserPopover = el('eraserPopover');
+  const dockEraserSize = el('dockEraserSize');
+  const zoomFit = el('zoomFit');
+  const main = document.querySelector('main');
+  const dialog = el('guideBox');
+  const toast = el('toast');
+  let toastTimer = 0;
+
+  function showToast(message, durationMs = 1800) {
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    toast.textContent = String(message ?? '');
+    if (typeof toast.showPopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      try { toast.showPopover(); } catch {}
+    }
+    toast.classList.add('show');
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('show');
+      if (typeof toast.hidePopover === 'function') {
+        try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      }
+    }, durationMs);
+  }
+
+  const eraserKey = 'scratchPaper.eraserWidth';
+  const penKey = 'scratchPaper.penColor';
+  const langKey = 'scratchPaper.language';
+
+  for (const n of ERASER_OPTIONS) eraserWidth.add(new Option(n + ' mm', n));
+  eraserWidth.value = DEFAULT_ERASER;
+  try {
+    const saved = Number(localStorage.getItem(eraserKey));
+    if (Number.isInteger(saved) && saved >= 1 && saved <= MAX_ERASER) {
+      if (!ERASER_OPTIONS.includes(saved)) eraserWidth.add(new Option(saved + ' mm', saved));
+      eraserWidth.value = String(saved);
+    }
+  } catch {}
+
+  let lastPen = 'blue';
+  try {
+    const savedPen = localStorage.getItem(penKey);
+    if (savedPen === 'blue' || savedPen === 'black' || savedPen === 'red') lastPen = savedPen;
+  } catch {}
+  let currentTool = lastPen;
+
+  function syncEraserUI() {
+    const val = eraserWidth.value;
+    el('eraserSize').textContent = val + ' mm';
+    dockEraserSize.textContent = val;
+    for (const btn of eraserPopover.querySelectorAll('button[data-width]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.width === val));
+    }
+  }
+
+  function setEraserValue(val) {
+    const n = Number(val);
+    if (!Number.isInteger(n) || n < 1 || n > MAX_ERASER) return;
+    eraserWidth.value = String(n);
+    syncEraserUI();
+    try { localStorage.setItem(eraserKey, String(n)); } catch {}
+  }
+
+  function syncToolUI() {
+    for (const btn of toolDock.querySelectorAll('.pen-btn')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.tool === currentTool));
+    }
+    el('eraser').hidden = currentTool !== 'eraser';
+  }
+
+  function selectTool(tool) {
+    currentTool = tool;
+    if (tool !== 'eraser') {
+      lastPen = tool;
+      try { localStorage.setItem(penKey, tool); } catch {}
+    }
+    syncToolUI();
+  }
+
+  function closePopover() {
+    eraserPopover.hidden = true;
+  }
+
+  function updateGrid(viewScale, isOverview, viewX, viewY) {
+    const baseGrid = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--grid')) || 40;
+    const step = Math.max(baseGrid * viewScale, 6);
+    const alpha = viewScale >= 0.5 ? 0.14 : viewScale <= 0.3 ? 0 : 0.14 * (viewScale - 0.3) / 0.2;
+    const modX = ((viewX % step) + step) % step;
+    const modY = ((viewY % step) + step) % step;
+    main.style.setProperty('--grid-step', step.toFixed(2) + 'px');
+    main.style.setProperty('--grid-x', modX.toFixed(2) + 'px');
+    main.style.setProperty('--grid-y', modY.toFixed(2) + 'px');
+    main.style.setProperty('--grid-alpha', alpha.toFixed(4));
+    zoomFit.textContent = Math.round(viewScale * 100) + '%';
+    zoomFit.setAttribute('aria-pressed', String(isOverview));
+  }
+
+  syncEraserUI();
+  eraserWidth.onchange = () => setEraserValue(eraserWidth.value);
+
+  const inkKey = 'scratchPaper.ink.v1' + (location.protocol === 'file:' ? ':' + location.pathname : '');
+  const inkStore = {
+    key: inkKey,
+    read() {
+      try { return localStorage.getItem(inkKey); } catch { return null; }
+    },
+    write(raw) {
+      try {
+        if (raw === null) localStorage.removeItem(inkKey);
+        else localStorage.setItem(inkKey, raw);
+      } catch (err) {
+        throw err;
+      }
+    },
+    warn(failed) { el('saveWarning').hidden = !failed; }
+  };
+
+  const paper = setupPaper(el('paper'), (hasInk, canUndo, canRedo = false) => {
+    trash.disabled = !hasInk;
+    undo.disabled = !canUndo;
+    redo.disabled = !canRedo;
+  }, () => Number(eraserWidth.value), inkStore, {
+    getTool: () => currentTool,
+    onDrawStart: closePopover,
+    onView: updateGrid
+  });
+
+  syncToolUI();
+
+  for (const id of ['penBlue', 'penBlack', 'penRed']) {
+    const btn = el(id);
+    onPress(btn, () => {
+      closePopover();
+      selectTool(btn.dataset.tool);
+    });
+  }
+
+  const penEraser = el('penEraser');
+  let holdTimer = null;
+  let longPressed = false;
+  function clearHold() {
+    clearTimeout(holdTimer);
+    holdTimer = null;
+  }
+  penEraser.onpointerdown = event => {
+    if (event.button !== 0) return;
+    longPressed = false;
+    clearHold();
+    holdTimer = setTimeout(() => {
+      longPressed = true;
+      selectTool('eraser');
+      eraserPopover.hidden = false;
+    }, LONG_PRESS_MS);
+  };
+  penEraser.onpointerup = event => {
+    clearHold();
+    if (longPressed) { longPressed = false; return; }
+    if (event.pointerType === 'touch' && event.isPrimary &&
+        penEraser.contains(document.elementFromPoint(event.clientX, event.clientY))) {
+      closePopover();
+      selectTool(currentTool === 'eraser' ? lastPen : 'eraser');
+    }
+  };
+  penEraser.onpointercancel = penEraser.onpointerleave = clearHold;
+  penEraser.onclick = event => {
+    if (event.pointerType === 'touch') return;
+    if (longPressed) { longPressed = false; return; }
+    closePopover();
+    selectTool(currentTool === 'eraser' ? lastPen : 'eraser');
+  };
+  penEraser.oncontextmenu = event => {
+    event.preventDefault();
+    clearHold();
+    selectTool('eraser');
+    eraserPopover.hidden = !eraserPopover.hidden;
+  };
+
+  for (const btn of eraserPopover.querySelectorAll('button[data-width]')) {
+    onPress(btn, () => {
+      setEraserValue(btn.dataset.width);
+      selectTool('eraser');
+      closePopover();
+    });
+  }
+
+  document.addEventListener('pointerdown', event => {
+    if (!eraserPopover.hidden && !eraserPopover.contains(event.target) && !penEraser.contains(event.target)) {
+      closePopover();
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !eraserPopover.hidden) closePopover();
+    if (event.altKey || dialog?.open) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      if (event.shiftKey) paper.redo();
+      else paper.undo();
+    } else if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'y') {
+      event.preventDefault();
+      paper.redo();
+    }
+  });
+
+  onPress(zoomFit, () => { closePopover(); paper.toggleFit(); });
+  onPress(trash, paper.clear);
+  onPress(undo, paper.undo);
+  onPress(redo, paper.redo);
+
+  const language = el('language');
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { choice ||= matchLanguage(localStorage.getItem(langKey)); } catch {}
+  el('release').textContent = RELEASE;
+  language.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+  function translate() {
+    const code = choice || detectLanguage(navigator.languages, navigator.language);
+    const t = messages[code];
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = t.appTitle;
+    trash.title = t.discard;
+    undo.title = t.undo;
+    redo.title = t.redo;
+    language.options[0].textContent = t.auto;
+    language.value = choice || 'auto';
+    el('language').setAttribute('aria-label', t.language);
+    el('close').setAttribute('aria-label', t.close);
+    for (const node of document.querySelectorAll('[data-label]')) {
+      node.setAttribute('aria-label', t[node.dataset.label]);
+    }
+    for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+    const moreApps = el('moreApps');
+    if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+    const fb = el('feedback');
+    if (fb) {
+      const ver = typeof RELEASE === 'string' ? RELEASE : '';
+      const params = new URLSearchParams({ app: 'scratch-paper', v: ver, lang: code });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+  }
+
+  language.onchange = () => {
+    choice = matchLanguage(language.value);
+    try {
+      if (choice) localStorage.setItem(langKey, choice);
+      else localStorage.removeItem(langKey);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+  const help = el('help');
+  onPress(help, () => {
+    closePopover();
+    if (!dialog.open) {
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    }
+  });
+
+  const shareBtn = el('share');
+  if (shareBtn) {
+    shareBtn.onclick = async () => {
+      const code = choice || detectLanguage(navigator.languages, navigator.language);
+      const t = messages[code];
+      const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+      const title = document.title;
+      const summary = url ? `${title} — ${url}` : title;
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share(url ? { title, text: title, url } : { title, text: title });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(summary);
+          showToast(t.shareCopied);
+          return;
+        } catch {}
+      }
+      try {
+        const area = document.createElement('textarea');
+        area.value = summary;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.append(area);
+        area.select();
+        const ok = document.execCommand('copy');
+        area.remove();
+        showToast(ok ? t.shareCopied : t.shareFailed);
+      } catch {
+        showToast(t.shareFailed);
+      }
+    };
+  }
+  translate();
+}
+
+if (typeof module !== 'undefined') module.exports = { setupPaper, MM, INK, PEN_COLORS };
+else start();
 </script>
 </body>
 </html>

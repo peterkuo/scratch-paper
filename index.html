@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, minimum-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="scratch-paper — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#faf8f0">
+  <meta name="description" content="Scratch Paper — an infinite zoomable line-art canvas with blue, black, and red pens, adjustable eraser, and 20-step undo/redo.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="scratch-paper">
-  <meta property="og:description" content="scratch-paper — a simple offline counter for phones, tablets and desktops.">
-  <title>scratch-paper</title>
+  <meta property="og:title" content="Scratch Paper">
+  <meta property="og:description" content="An infinite zoomable line-art canvas with blue, black, and red pens, adjustable eraser, and 20-step undo/redo.">
+  <title>Scratch Paper</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -24,29 +24,81 @@
   <!-- /web:head -->
 </head>
 <body>
+  <div id="paperTop" aria-hidden="true"></div>
   <main>
+    <canvas id="paper" data-label="paperGuide" aria-label="Infinite zoomable scratch paper. Draw with one finger, pinch with two fingers to zoom and pan."></canvas>
     <header>
-      <strong dir="ltr">scratch-paper</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+      <div class="bar-left">
+        <button id="trash" type="button" data-label="discard" aria-label="Discard" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8.5 5V3.6A1.6 1.6 0 0 1 10.1 2h3.8a1.6 1.6 0 0 1 1.6 1.6V5"/>
+            <path d="M3 5.5h18" stroke-width="2.3"/>
+            <path d="M5 8.5 6 20q.1 2 2 2h8q1.9 0 2-2l1-11.5"/>
+            <path d="m8.5 9.5.5 9m3-9v9m3.5-9-.5 9" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <button id="undo" type="button" data-label="undo" aria-label="Undo" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 4 3 10l6 6M4 10h10a7 7 0 0 1 7 7v2"/>
+          </svg>
+        </button>
+        <button id="redo" type="button" data-label="redo" aria-label="Redo" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m15 4 6 6-6 6M20 10H10a7 7 0 0 0-7 7v2"/>
+          </svg>
+        </button>
+      </div>
+      <div class="bar-right">
+        <small id="version" dir="ltr"><span id="release"></span> <span class="byline">by TaiOne</span></small>
+        <button id="help" type="button" data-label="help" aria-label="Help" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.4 2.6Q12 12.4 12 14m0 3h.01"/></svg>
+        </button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+    <span id="eraser" role="status" hidden>
+      <span data-text="eraser"></span> <bdi id="eraserSize" dir="ltr"></bdi>
+    </span>
+    <p id="saveWarning" data-text="saveWarning" role="alert" hidden></p>
+    <div id="toolDock" role="toolbar" data-label="tools" aria-label="Drawing tools">
+      <div id="eraserPopover" role="group" data-label="eraserWidth" aria-label="Eraser width" hidden>
+        <button type="button" data-width="2">2</button>
+        <button type="button" data-width="5">5</button>
+        <button type="button" data-width="10">10</button>
+        <button type="button" data-width="20">20</button>
+        <button type="button" data-width="30">30</button>
+      </div>
+      <button type="button" id="penBlue" class="pen-btn" data-tool="blue" data-label="penBlue" aria-label="Blue pen" aria-pressed="true"><span class="swatch swatch-blue" aria-hidden="true"></span></button>
+      <button type="button" id="penBlack" class="pen-btn" data-tool="black" data-label="penBlack" aria-label="Black pen" aria-pressed="false"><span class="swatch swatch-black" aria-hidden="true"></span></button>
+      <button type="button" id="penRed" class="pen-btn" data-tool="red" data-label="penRed" aria-label="Red pen" aria-pressed="false"><span class="swatch swatch-red" aria-hidden="true"></span></button>
+      <button type="button" id="penEraser" class="pen-btn" data-tool="eraser" data-label="eraserTool" aria-label="Eraser (hold for width)" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21 10-10a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0L3 13a2.4 2.4 0 0 0 0 3.4L6.6 20A1.5 1.5 0 0 0 7.7 20.5H19"/><path d="m8.5 7.5 8 8"/></svg>
+        <span id="dockEraserSize" dir="ltr"></span>
+      </button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button type="button" id="zoomFit" dir="ltr" data-label="zoomFit" aria-label="Fit drawing or reset zoom" aria-pressed="false">100%</button>
+    </div>
   </main>
-  <dialog aria-labelledby="guide">
+  <dialog id="guideBox" aria-labelledby="guide">
     <form method="dialog">
       <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" aria-label="Close">×</button>
+      <button id="close" data-label="close" aria-label="Close">×</button>
     </form>
     <div class="lang-row">
       <label for="language" data-text="language">Language</label>
       <select id="language" aria-label="Language"></select>
     </div>
+    <div class="lang-row">
+      <label for="eraserWidth" data-text="eraserWidth">Eraser width</label>
+      <select id="eraserWidth" dir="ltr" aria-label="Eraser width"></select>
+    </div>
     <button id="share" type="button" data-text="share">Share</button>
+    <div id="instructions">
+      <p><span data-text="guide"></span><br><span data-text="autoSave"></span></p>
+      <p><strong data-text="zoomTitle"></strong><br><span data-text="zoomGuide"></span></p>
+      <p><strong data-text="eraser"></strong><br><span data-text="eraseGuide"></span></p>
+      <p><span data-text="backupStart"></span><strong data-text="screenshot"></strong><span data-text="backupEnd"></span></p>
+      <p data-text="clearGuide"></p>
+    </div>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -55,6 +107,7 @@
       <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
     </a>
     <p data-text="downloadHelp"></p>
+    <p data-text="clean"></p>
     <details id="versions">
       <summary data-text="pastTitle">Version history</summary>
       <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>

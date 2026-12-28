@@ -370,3 +370,76 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('scratch-paper draws 3 pen colors, erases up to 30 mm, pinches/pans, fits all, and supports 20-step undo/redo', () => {
+  const events = {};
+  let resize;
+  const calls = [];
+  const ctx = new Proxy({}, {
+    get(target, key) { return target[key] ?? ((...args) => calls.push([key, ...args])); }
+  });
+  const canvas = {
+    getContext: () => ctx,
+    getBoundingClientRect: () => ({ width: 390, height: 780, left: 0, top: 0 }),
+    addEventListener(type, fn) { events['canvas:' + type] = fn; },
+    setPointerCapture() {}
+  };
+  let now = 0, timer;
+  const env = {
+    Date: { now: () => now },
+    setTimeout(fn, delay) { timer = { fn, at: now + delay }; return timer; },
+    clearTimeout(handle) { if (timer === handle) timer = null; },
+    module: {},
+    window: { devicePixelRatio: 2, addEventListener(type, fn) { events[type] = fn; } },
+    document: { addEventListener(type, fn) { events[type] = fn; } },
+    ResizeObserver: class { constructor(fn) { resize = fn; } observe() {} }
+  };
+  runInNewContext(read('app.js'), env);
+  let tool = 'blue', eraserW = 30;
+  const store = { key: 'k', raw: null, warnings: [], read() { return this.raw; }, write(v) { this.raw = v; }, warn(v) { this.warnings.push(v); } };
+  const api = env.module.exports.setupPaper(canvas, () => {}, () => eraserW, store, { getTool: () => tool });
+  const send = (type, x, y, extra = {}) => canvas['onpointer' + type]({
+    pointerId: 1, isPrimary: true, button: 0, clientX: x, clientY: y, preventDefault() {}, ...extra
+  });
+
+  send('down', 40, 80); send('up', 120, 80);
+  tool = 'black'; send('down', 40, 120); send('up', 120, 120);
+  tool = 'red'; send('down', 40, 160); send('up', 120, 160);
+  tool = 'eraser'; send('down', 80, 120); send('up', 90, 120);
+  assert.deepEqual(JSON.parse(store.raw).slice(2).map(r => r[0]), [0, -1, -2, 30]);
+
+  // Two-finger pinch zoom.
+  send('down', 100, 200, { pointerId: 1, pointerType: 'touch', isPrimary: true });
+  send('down', 200, 200, { pointerId: 2, pointerType: 'touch', isPrimary: false });
+  send('move', 50, 200, { pointerId: 1, pointerType: 'touch', isPrimary: true });
+  send('move', 250, 200, { pointerId: 2, pointerType: 'touch', isPrimary: false });
+  send('up', 50, 200, { pointerId: 1, pointerType: 'touch', isPrimary: true });
+  send('up', 250, 200, { pointerId: 2, pointerType: 'touch', isPrimary: false });
+  assert.ok(api.getView().scale > 1.9 && api.getView().scale < 2.1);
+
+  // Pan far right and draw negative coords, then fit all & toggle back to 100%.
+  tool = 'blue';
+  send('down', 100, 100, { button: 1 });
+  send('move', 1100, 100, { button: 1 });
+  send('up', 1100, 100, { button: 1 });
+  send('down', 10, 100); send('up', 30, 100);
+  assert.ok(JSON.parse(store.raw).at(-1)[2] < 0);
+  api.toggleFit();
+  assert.equal(api.getView().overview, true);
+  assert.ok(api.getView().scale < 1);
+  api.toggleFit();
+  assert.equal(api.getView().overview, false);
+  assert.equal(api.getView().scale, 1);
+
+  // 20-step undo/redo & 3-second discard restore.
+  for (let i = 0; i < 20; i++) { send('down', 10 + i * 5, 220); send('up', 10 + i * 5, 240); }
+  const countBefore = JSON.parse(store.raw).slice(2).length;
+  for (let i = 0; i < 25; i++) api.undo();
+  assert.equal(JSON.parse(store.raw).slice(2).length, countBefore - 20);
+  api.redo();
+  assert.equal(JSON.parse(store.raw).slice(2).length, countBefore - 19);
+  api.clear();
+  assert.equal(store.raw, null);
+  api.undo();
+  assert.equal(JSON.parse(store.raw).slice(2).length, countBefore - 19);
+});

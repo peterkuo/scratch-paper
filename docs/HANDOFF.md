@@ -1,41 +1,32 @@
-# scratch-paper 接手紀錄
+# scratch-paper 專案交接
 
-## 施工前查核與適用條件
+## 目標與使用情境
+- **中文名**：草稿紙｜**英文名**：Scratch Paper（`scratch-paper`）
+- **一句話定位**：打開即畫的無限可伸縮純線稿畫布，提供藍／黑／紅三色 1.0 mm 筆、長按可調寬度（1–30 mm）的橡皮擦、20 步 Undo/Redo 與一鍵全覽截圖。
+- **起源**：2026-12-28 依使用者決議自 `note-paper`（便條紙）拆出獨立成款，讓「便條紙」維持極簡一頁、「草稿紙」專注大圖線稿，雙平台（iOS／Android）皆可獨立安裝、獨立圖示與獨立儲存。
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+## 當前狀態（v001 · 本機已 commit，待 GH 發布員單線建倉上架）
+- **硬防線全綠**：
+  - `node --test tools/verify.mjs`：20/20 通過
+  - `node ../webapp-kit/tools/stability-lint.mjs . --strict`：0 error, 0 warn
+  - `node ../webapp-kit/tools/stability-smoke.mjs .`：8/8 gates 通過
+- **獨立評審團 2.1 驗收**：實看桌機 `1280×800` 與手機 `390×844` 截圖得分 **93 / 100**（R105 / R110 / R098 / R053 / R042 五項底線全綠，零 P0/P1），並已順手完成 3 項 P2 拋光（`#trash` 與 `#undo` 拉開 10px 安全距離、`#dockEraserSize` 角標放大調距、`#version .byline` 對比度達 WCAG AA）後重跑硬防線全綠。
+- **發布狀態**：本機 `main` 乾淨提交（`v001`），尚未建遠端倉，交由常駐「GH 發布員」單線建倉、啟用 Pages 並上架公開清單。
 
-## 預覽編號
+## 本機預覽、測試與建置指令
+```sh
+node tools/icons.mjs
+node tools/offline.mjs
+node --test tools/verify.mjs
+node ../webapp-kit/tools/stability-lint.mjs . --strict
+node ../webapp-kit/tools/stability-smoke.mjs .
+node tools/preview.mjs 4325
+```
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+## 公開清單一句話介紹草稿（繁中／英文）
+- 繁中：打開即畫的無限可伸縮純線稿草稿紙，提供藍黑紅三色筆、長按調寬橡皮擦、20 步復原重做與一鍵全覽截圖。
+- 英文：An infinite zoomable line-art scratch paper with blue, black, and red pens, hold-to-resize eraser, 20-step undo/redo, and one-tap fit view.
 
-## 歷史版本
-
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
-
-## 正式站瀏覽統計
-
-- 使用 taione 的 GoatCounter，限定正式站 /scratch-paper/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
-
-## 共用測試清單
-
-依 webapp-kit 的 publishing.md 把 scratch-paper 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
-
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+## 待實機確認與下一步
+- 待手機實機確認雙指縮放平移手感、長按橡皮擦寬度選擇列與全覽截圖清晰度。
+- 後續可選進階方向：停住 0.5 秒自動拉直直線、全覽純淨截圖態。
