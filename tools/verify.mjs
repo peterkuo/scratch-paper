@@ -458,3 +458,5 @@ test('scratch-paper draws 3 pen colors, erases up to 30 mm, pinches/pans, fits a
   api.undo();
   assert.equal(JSON.parse(store.raw).slice(2).length, countBefore - 19);
 });
+
+import '../tests/constitution.test.mjs';
